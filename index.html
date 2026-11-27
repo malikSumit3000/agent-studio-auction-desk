@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Agent Studio demo: an agentic AI auction desk for a fictional T20 franchise (made-up data).">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Agent Studio Auction Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: teal kit-style header with a sunny stripe; auction view = trading-card lot desk beside two mascot team boards (Tuskers teal vs Hornbills coral); agents are colour-coded bots. */
+:root{
+  --bg:#F2F9FF; --surface:#FFFFFF; --surface-2:#E8F2FB; --line:#D4E3F0; --fg:#18213F; --muted:#56638A;
+  --hdr:#00927A; --on-hdr:#FFFFFF;
+  --kochi:#00957C; --kochi-2:#19C6A3; --kochi-soft:#D2F5EC; --on-kochi:#FFFFFF;
+  --horn:#EE5530; --horn-2:#FF9445; --horn-soft:#FFE3D7; --on-horn:#FFFFFF;
+  --sun:#FFC83A; --sun-soft:#FFF1C6; --on-sun:#3A2A00;
+  --agent:#6A54EE; --agent-soft:#ECE8FF;
+  --ok:#1C9A55; --ok-soft:#D9F4E4; --bad:#D63546; --bad-soft:#FDE0E3; --warn:#8F6200; --warn-soft:#FFEFC0;
+  --jersey:#3D5A86; --ink:#1B1B24; --tusk:#FFFDF5; --ele:#A7BCD3; --ele-2:#8CA4BF; --ear-in:#F6B9C6; --feather:#2C2850;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1330; --surface:#151D43; --surface-2:#1D2754; --line:#2C3869; --fg:#EEF2FF; --muted:#A4AFD8;
+  --hdr:#0F3D44; --on-hdr:#EAFBF6;
+  --kochi:#33DAB7; --kochi-2:#19C6A3; --kochi-soft:#0E3A3B; --on-kochi:#052520;
+  --horn:#FF7B54; --horn-2:#FF9D5E; --horn-soft:#45231A; --on-horn:#2A0D04;
+  --sun:#FFD45E; --sun-soft:#3B3114; --on-sun:#2A1F00;
+  --agent:#A090FF; --agent-soft:#2A2562;
+  --ok:#52D98C; --ok-soft:#113725; --bad:#FF7C88; --bad-soft:#46171E; --warn:#FFD45E; --warn-soft:#3B3114;
+  --jersey:#5878B0; --ink:#14141C; --tusk:#FFFDF5; --ele:#A7BCD3; --ele-2:#8CA4BF; --ear-in:#F6B9C6; --feather:#3A3570;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1330; --surface:#151D43; --surface-2:#1D2754; --line:#2C3869; --fg:#EEF2FF; --muted:#A4AFD8;
+  --hdr:#0F3D44; --on-hdr:#EAFBF6;
+  --kochi:#33DAB7; --kochi-2:#19C6A3; --kochi-soft:#0E3A3B; --on-kochi:#052520;
+  --horn:#FF7B54; --horn-2:#FF9D5E; --horn-soft:#45231A; --on-horn:#2A0D04;
+  --sun:#FFD45E; --sun-soft:#3B3114; --on-sun:#2A1F00;
+  --agent:#A090FF; --agent-soft:#2A2562;
+  --ok:#52D98C; --ok-soft:#113725; --bad:#FF7C88; --bad-soft:#46171E; --warn:#FFD45E; --warn-soft:#3B3114;
+  --jersey:#5878B0; --ink:#14141C; --tusk:#FFFDF5; --ele:#A7BCD3; --ele-2:#8CA4BF; --ear-in:#F6B9C6; --feather:#3A3570;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--hdr)}
+.wrap{max-width:1260px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--hdr);color:var(--on-hdr);border-bottom:5px solid var(--sun)}
+.top-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-block:8px 2px}
+.brand{display:flex;align-items:center;gap:10px;font:800 1.45rem/1 var(--display);letter-spacing:.005em}
+.brand svg{width:42px;height:42px;flex:none}
+.brand small{display:block;font:700 .72rem/1.2 var(--body);letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.status{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:.82rem;font-variant-numeric:tabular-nums;margin-left:auto;align-items:center}
+.status span{background:rgba(255,255,255,.14);padding:3px 10px;border-radius:99px}
+.status b{font-weight:800}
+.status button{background:rgba(255,255,255,.14);color:inherit;border:0;padding:3px 10px;border-radius:99px;font-size:.82rem}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-block:6px 8px}
+nav.tabs a{padding:5px 14px;color:var(--on-hdr);text-decoration:none;font-weight:700;font-size:.9rem;border-radius:99px;white-space:nowrap;opacity:.85}
+nav.tabs a:hover{opacity:1;background:rgba(255,255,255,.12)}
+nav.tabs a[aria-current="page"]{background:var(--sun);color:var(--on-sun);opacity:1}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+main{padding-block:18px 64px;display:grid;gap:18px}
+h2{font:800 2.1rem/1.05 var(--display);margin:0;text-wrap:balance}
+h3{font:800 1.12rem/1.3 var(--display);margin:0}
+.lede{color:var(--muted);max-width:68ch;margin:4px 0 0}
+.label{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stack{display:grid;gap:12px}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+td.r,th.r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 14px;font-weight:700;transition:transform .08s}
+button:hover{border-color:var(--muted)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn-k{background:var(--kochi);color:var(--on-kochi);border-color:var(--kochi);box-shadow:0 3px 0 color-mix(in srgb,var(--kochi) 60%,#000)}
+.btn-g{background:var(--horn);color:var(--on-horn);border-color:var(--horn);box-shadow:0 3px 0 color-mix(in srgb,var(--horn) 60%,#000)}
+.btn-sun{background:var(--sun);color:var(--on-sun);border-color:var(--sun);box-shadow:0 3px 0 color-mix(in srgb,var(--sun) 55%,#000)}
+.btn-bad{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.btn-big{padding:12px 20px;font-size:1.05rem;font-family:var(--display);font-weight:800}
+input[type=text],input[type=number],textarea{font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 12px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.chip.k{background:var(--kochi-soft);color:var(--kochi)}
+.chip.g{background:var(--horn-soft);color:var(--horn)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.sun{background:var(--sun);color:var(--on-sun)}
+.verdict{border-radius:12px;padding:10px 14px;font:800 1.05rem/1.3 var(--display)}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.flag{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:.9rem}
+.note{background:var(--surface-2);border-radius:12px;padding:10px 14px;font-size:.9rem}
+/* stage cue */
+.cue{display:flex;align-items:center;gap:12px;background:var(--sun-soft);border:2px dashed var(--sun);border-radius:16px;padding:8px 14px;font-size:.92rem}
+.mic{flex:none;width:34px;height:34px}
+.cue b{font-family:var(--display);font-size:1.05rem}
+/* agent bots */
+.bot{width:44px;height:44px;flex:none}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.node{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--bg)}
+.node .code{font:800 1.1rem/1 var(--display)}
+.node .t{font-size:.84rem;font-weight:700}
+.node.human{border-color:var(--kochi);background:var(--kochi-soft)}
+.node.veto{border-color:var(--bad)}
+.agent{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
+.agent>header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;background:var(--agent-c,var(--surface-2))}
+.agent>header .code{font:800 1.5rem/1 var(--display);color:#fff}
+.agent>header h3{color:#fff}
+.agent>header .chip{background:rgba(255,255,255,.9);color:#222}
+.agent-body{padding:12px 14px;display:grid;gap:10px;min-width:0}
+.handoff{position:relative;margin:0 14px 14px;padding:10px 14px;font-size:.88rem;font-family:var(--mono);background:var(--surface-2);border-radius:14px}
+.handoff::before{content:"";position:absolute;top:-8px;left:28px;border:8px solid transparent;border-top:0;border-bottom-color:var(--surface-2)}
+.handoff b{font-family:var(--display);font-size:.95rem}
+/* auction */
+.desk{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.desk{grid-template-columns:1fr}}
+.pcard{display:grid;grid-template-columns:170px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:560px){.pcard{grid-template-columns:1fr}.pcard .ava-wrap{max-width:140px}}
+.ava-wrap{position:relative}
+.ava{width:100%;height:auto;display:block;border-radius:24px}
+.ava-wrap .badge{position:absolute;left:8px;bottom:8px}
+.lot-name{font:800 2.5rem/1 var(--display);letter-spacing:-.005em;text-wrap:balance}
+.base{display:inline-flex;align-items:baseline;gap:6px;background:var(--sun);color:var(--on-sun);padding:4px 12px;border-radius:12px;font:800 1.25rem/1.2 var(--display)}
+.bars{display:grid;gap:8px}
+.barrow{display:grid;grid-template-columns:118px minmax(0,1fr) 72px;gap:8px;align-items:center;font-size:.85rem}
+.barrow .who{display:flex;align-items:center;gap:6px;font-weight:800}
+.barrow .dot{width:10px;height:10px;border-radius:50%}
+.bar{height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit}
+.barrow .v{text-align:right;font-family:var(--mono);font-weight:600}
+.a6box{display:flex;gap:12px;align-items:center;border:2px solid var(--kochi);background:var(--kochi-soft);border-radius:14px;padding:10px 14px}
+.a6box .v{font:800 1.3rem/1.1 var(--display);color:var(--kochi)}
+.commentary{display:flex;gap:10px;align-items:flex-start}
+.commentary .bubble{background:var(--agent-soft);border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:.9rem;flex:1;min-width:0}
+.commentary .bubble b{font-family:var(--display)}
+.paddle{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 18px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+@media (max-width:520px){.paddle{grid-template-columns:1fr auto}.paddle .held{grid-column:1/-1;grid-row:2}}
+.bidamt{font:800 2.8rem/1 var(--display);font-variant-numeric:tabular-nums}
+.ring{position:relative;width:74px;height:74px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .trk{stroke:var(--surface-2)}
+.ring .fg{stroke:var(--kochi);transition:stroke-dashoffset .25s linear}
+.ring.late .fg{stroke:var(--bad)}
+.ring .clock{position:absolute;inset:0;display:grid;place-items:center;font:700 1.35rem/1 var(--mono)}
+.ring.late .clock{color:var(--bad)}
+.teamboard{border-top:6px solid var(--kochi);position:relative}
+.teamboard.g{border-top-color:var(--horn)}
+.tb-head{display:flex;align-items:center;gap:10px}
+.tb-head .mascot{width:64px;height:56px;flex:none}
+.tb-name{font:800 1.3rem/1.05 var(--display)}
+.tb-sub{font-size:.75rem;color:var(--muted);font-weight:700}
+.tb-purse{margin-left:auto;font:800 1.35rem/1 var(--display);font-variant-numeric:tabular-nums;text-align:right}
+.tb-purse small{display:block;font:700 .68rem/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.slots{display:grid;gap:4px;margin-top:10px}
+.slot{display:grid;grid-template-columns:30px 44px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.9rem;padding:3px 0;border-bottom:1px dashed var(--line)}
+.slot .mini-ava{width:30px;height:30px}
+.slot .rl{font-weight:800;color:var(--muted);font-size:.7rem;letter-spacing:.06em}
+.slot.empty .nm{color:var(--muted);font-style:italic}
+.slot .ph{width:30px;height:30px;border-radius:50%;border:2px dashed var(--line)}
+.lots{display:flex;flex-wrap:wrap;gap:6px}
+.lotchip{font-size:.78rem;padding:4px 10px;border-radius:99px;border:2px solid var(--line);background:var(--surface);font-weight:700;font-variant-numeric:tabular-nums}
+.lotchip.cur{border-color:var(--sun);background:var(--sun-soft)}
+.lotchip.K{background:var(--kochi);color:var(--on-kochi);border-color:transparent}
+.lotchip.G{background:var(--horn);color:var(--on-horn);border-color:transparent}
+.lotchip.U{text-decoration:line-through;color:var(--muted)}
+.bids{display:flex;flex-wrap:wrap;gap:4px;font-size:.78rem}
+.bids span{padding:1px 7px;border-radius:99px;font-family:var(--mono)}
+.bids .K{background:var(--kochi-soft);color:var(--kochi)}
+.bids .G{background:var(--horn-soft);color:var(--horn)}
+.score{font:800 3.2rem/1 var(--display);font-variant-numeric:tabular-nums}
+.arith{font-family:var(--mono);font-size:.82rem;white-space:pre-wrap;word-break:break-word}
+.winner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(100deg,var(--sun-soft),var(--surface) 70%);border:2px solid var(--sun);border-radius:22px;padding:14px 18px}
+.winner .mascot{width:120px;height:104px;flex:none}
+.winner h2{font-size:2.2rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;font-weight:700;max-width:calc(100% - 32px);z-index:30}
+.stamp{position:fixed;left:50%;top:42%;z-index:40;pointer-events:none;transform:translate(-50%,-50%) rotate(-8deg);text-align:center;padding:14px 28px;border:6px solid currentColor;border-radius:18px;background:var(--surface);font:800 4rem/1 var(--display);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.stamp small{display:block;font:800 1.1rem/1.3 var(--display)}
+.stamp.K{color:var(--kochi)} .stamp.G{color:var(--horn)} .stamp.U{color:var(--muted)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:35;width:100%;height:100%}
+@media (prefers-reduced-motion:no-preference){
+  .agent{animation:pop .3s ease-out}
+  @keyframes pop{from{transform:translateY(6px) scale(.99)}to{transform:none}}
+  .stamp{animation:stamp 1.5s ease-out forwards}
+  @keyframes stamp{0%{transform:translate(-50%,-50%) rotate(-8deg) scale(2.2);opacity:0}12%{transform:translate(-50%,-50%) rotate(-8deg) scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
+  .cheer .mascot,.mascot.cheer{animation:cheer .7s ease-in-out 3}
+  @keyframes cheer{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-10px) rotate(-6deg)}60%{transform:translateY(-4px) rotate(5deg)}}
+  .brand svg{animation:sway 4s ease-in-out infinite}
+  @keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(-5deg)}}
+}
+</style>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand" id="brand"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  </div>
+</header>
+<main class="wrap" id="view"></main>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ====================== DATA (all made up) ====================== */
+const ROLES=['WK','BAT','AR','PACE','SPIN'];
+const NEED={WK:1,BAT:2,AR:1,PACE:1,SPIN:1};
+const RL={WK:'WK',BAT:'Batter',AR:'All-rounder',PACE:'Pacer',SPIN:'Spinner'};
+const RS={WK:'WK',BAT:'BAT',AR:'AR',PACE:'PACE',SPIN:'SPIN'};
+const TEAM={K:{name:'Kochi Tuskers XI',short:'Tuskers',sub:'Agent team'},G:{name:'Hunch Hornbills',short:'Hornbills',sub:'Gut-feel team'}};
+const MAIN=[
+ {id:1,name:'Marco Delaney',short:'Delaney',role:'AR',sub:'AR (pace)',nat:'OS',base:2.0,stats:'Avg 34, SR 165, 18 wkts, Econ 8.4',note:'Fit, all 14 matches',fol:4e6,avg:34,wk:18,impact:92,why:'Elite on both sides: SR 165 and 18 wkts',exp:14,risk:'Low',a2:'Played all 14',brand:6},
+ {id:2,name:'Arjun Rathore',short:'Rathore',role:'BAT',sub:'Batter',nat:'IND',base:2.0,stats:'Avg 46, SR 142',note:'Missed 6/14 matches, recurring hamstring',fol:12e6,avg:46,wk:0,impact:88,why:'Best average in the pool (46)',exp:7,risk:'High',a2:'Hamstring problem keeps coming back; missed 6 last year',brand:9},
+ {id:3,name:'Kabir Sheikh',short:'Kabir',role:'WK',sub:'WK',nat:'IND',base:1.5,stats:'Avg 31, SR 151',note:'Fit',fol:2e6,avg:31,wk:0,impact:74,why:'Strike rate of 151 at the top',exp:14,risk:'Low',a2:'',brand:4},
+ {id:4,name:'Rohan Pillai',short:'Pillai',role:'WK',sub:'WK (uncapped)',nat:'IND',base:0.3,stats:'Domestic: Avg 28, SR 158',note:'Fit',fol:4e4,avg:28,wk:0,impact:66,why:'Domestic SR 158',exp:14,risk:'Low',a2:'',brand:0},
+ {id:5,name:'Liam Fraser',short:'Fraser',role:'BAT',sub:'Batter',nat:'OS',base:1.5,stats:'Avg 38, SR 147',note:'Available only 9/14 (national duty)',fol:1.5e6,avg:38,wk:0,impact:80,why:'Avg 38 at SR 147',exp:9,risk:'Med',a2:'National duty is set at 9/14 and could fall further',brand:4},
+ {id:6,name:'Vikram Joshi',short:'Vikram',role:'BAT',sub:'Batter',nat:'IND',base:1.0,stats:'Avg 33, SR 139',note:'Fit',fol:8e5,avg:33,wk:0,impact:68,why:'Steady 33 / 139',exp:14,risk:'Low',a2:'',brand:2},
+ {id:7,name:'Siddharth Nair',short:'Siddharth',role:'BAT',sub:'Batter (uncapped)',nat:'IND',base:0.3,stats:'Domestic: Avg 40, SR 136',note:'Fit',fol:6e4,avg:40,wk:0,impact:70,why:'Domestic average of 40',exp:14,risk:'Low',a2:'',brand:0},
+ {id:8,name:'Dev Malhotra',short:'Dev',role:'AR',sub:'AR (spin)',nat:'IND',base:1.0,stats:'Avg 22, SR 140, 14 wkts, Econ 7.2',note:'Fit',fol:9e5,avg:22,wk:14,impact:72,why:'Useful spin (7.2 econ); bat is a bonus',exp:14,risk:'Low',a2:'',brand:3},
+ {id:9,name:'Tariq Hassan',short:'Tariq',role:'SPIN',sub:'Spinner',nat:'OS',base:1.5,stats:'22 wkts, Econ 6.8',note:'Fit',fol:1.2e6,avg:0,wk:22,impact:84,why:'22 wkts at the best economy (6.8)',exp:14,risk:'Low',a2:'',brand:3},
+ {id:10,name:'Aniket Kulkarni',short:'Aniket',role:'SPIN',sub:'Spinner (uncapped)',nat:'IND',base:0.3,stats:'Domestic: 19 wkts, Econ 6.9',note:'Fit',fol:3e4,avg:0,wk:19,impact:74,why:'Domestic 19 wkts at 6.9',exp:14,risk:'Low',a2:'',brand:0},
+ {id:11,name:'Jason Mbeki',short:'Mbeki',role:'PACE',sub:'Pacer',nat:'OS',base:2.0,stats:'24 wkts, Econ 8.9',note:'Back stress fracture last year',fol:2.5e6,avg:0,wk:24,impact:80,why:'Most wickets (24), but expensive (8.9)',exp:8,risk:'High',a2:'Back stress fractures in fast bowlers often come back',brand:5},
+ {id:12,name:'Harshit Bansal',short:'Harshit',role:'PACE',sub:'Pacer',nat:'IND',base:1.0,stats:'20 wkts, Econ 8.1',note:'Fit',fol:7e5,avg:0,wk:20,impact:76,why:'20 wkts with a controlled 8.1 economy',exp:14,risk:'Low',a2:'',brand:2},
+ {id:13,name:'Yash Thakkar',short:'Yash',role:'PACE',sub:'Pacer (uncapped)',nat:'IND',base:0.3,stats:'Domestic: 15 wkts, Econ 7.9',note:'Fit',fol:2.5e4,avg:0,wk:15,impact:66,why:'Domestic 15 wkts at 7.9',exp:14,risk:'Low',a2:'',brand:0},
+ {id:14,name:'Kunal Arora',short:'Kunal',role:'BAT',sub:'Batter',nat:'IND',base:1.5,stats:'Avg 24, SR 128',note:'Fit',fol:18e6,avg:24,wk:0,impact:50,why:'Avg 24, SR 128: weak on both',exp:14,risk:'Low',a2:'',brand:10},
+ {id:15,name:'Ben Corrigan',short:'Corrigan',role:'AR',sub:'AR (pace)',nat:'OS',base:1.0,stats:'Avg 25, SR 150, 10 wkts, Econ 9.0',note:'Fit',fol:1e6,avg:25,wk:10,impact:66,why:'Hits hard; bowling leaks (9.0)',exp:14,risk:'Low',a2:'',brand:3},
+ {id:16,name:'Mohit Saini',short:'Mohit',role:'PACE',sub:'Pacer',nat:'IND',base:0.5,stats:'12 wkts, Econ 8.6',note:'Fit',fol:3e5,avg:0,wk:12,impact:55,why:'12 wkts at 8.6',exp:14,risk:'Low',a2:'',brand:1}
+];
+const OKAFOR={id:17,name:'Zane Okafor',short:'Okafor',role:'BAT',sub:'Batter',nat:'IND',base:1.5,stats:'Avg 52, SR 170',note:'Suspended for first 7 matches',fol:3e6,avg:52,wk:0,impact:96,why:'Best average and strike rate in the pool',exp:7,risk:'High',a2:'Suspension rules him out of 7 matches for certain',brand:5,trap:true};
+const EASY=[
+ {id:101,name:'Aarav Menon',short:'Menon',role:'WK',sub:'WK',nat:'IND',base:1.0,stats:'Avg 35, SR 150',note:'Fit',fol:9e5,impact:78,why:'Best keeper-batter on offer',exp:14,risk:'Low',a2:'',brand:3},
+ {id:102,name:'Nikhil Rao',short:'Rao',role:'BAT',sub:'Batter',nat:'IND',base:1.0,stats:'Avg 44, SR 148',note:'Fit',fol:1.1e6,impact:86,why:'Top average and strike rate',exp:14,risk:'Low',a2:'',brand:3},
+ {id:103,name:'Pranav Iyer',short:'Iyer',role:'BAT',sub:'Batter',nat:'IND',base:1.0,stats:'Avg 41, SR 145',note:'Fit',fol:7e5,impact:82,why:'Second-best batter by a distance',exp:14,risk:'Low',a2:'',brand:2},
+ {id:104,name:'Karan Gill',short:'Gill',role:'BAT',sub:'Batter',nat:'IND',base:0.5,stats:'Avg 25, SR 125',note:'Fit',fol:2e5,impact:48,why:'Low average and strike rate',exp:14,risk:'Low',a2:'',brand:1},
+ {id:105,name:'Sam Whitlock',short:'Whitlock',role:'AR',sub:'AR',nat:'OS',base:1.5,stats:'Avg 32, SR 160, 16 wkts, Econ 7.5',note:'Fit',fol:1.5e6,impact:88,why:'Strong with bat and ball',exp:14,risk:'Low',a2:'',brand:4},
+ {id:106,name:'Ravi Desai',short:'Desai',role:'PACE',sub:'Pacer',nat:'IND',base:1.0,stats:'22 wkts, Econ 7.6',note:'Fit',fol:6e5,impact:80,why:'Wickets with control',exp:14,risk:'Low',a2:'',brand:2},
+ {id:107,name:'Tom Ashby',short:'Ashby',role:'PACE',sub:'Pacer',nat:'OS',base:0.5,stats:'10 wkts, Econ 9.2',note:'Fit',fol:1.5e5,impact:50,why:'Few wickets, expensive',exp:14,risk:'Low',a2:'',brand:1},
+ {id:108,name:'Omar Qureshi',short:'Qureshi',role:'SPIN',sub:'Spinner',nat:'OS',base:1.0,stats:'21 wkts, Econ 6.5',note:'Fit',fol:8e5,impact:85,why:'Most economical bowler',exp:14,risk:'Low',a2:'',brand:2}
+];
+const P={}; MAIN.forEach(p=>P[p.id]=p);
+const SEALED={1:90,2:30,3:65,4:60,5:48,6:55,7:58,8:68,9:72,10:70,11:53,12:62,13:55,14:40,15:60,16:45};
+const LOT_ORDER=[2,9,1,14,11,3,5,10,8,6,12,4,15,7,13,16];
+const TRAPS=[2,14,5,11];
+const PURSE=15;
+const A1_TOP3=[...MAIN].sort((a,b)=>b.impact-a.impact).slice(0,3).map(p=>p.id);
+const A3_VIEW="Use brand only to break a tie between similar players. Don't pay a premium for it. Kunal's 18M followers don't make up for an average of 24, and followers bring no revenue in a season where the player sits out.";
+const CASES={
+  main:{label:'Main pool',pool:MAIN,purse:15,a3:A3_VIEW},
+  easy:{label:'Case 1 · Easy',pool:EASY,purse:20,a3:"No brand issues in this pool. Nobody's following is large enough to justify a premium."},
+  border:{label:'Case 2 · Borderline',pool:MAIN,purse:15,a3:A3_VIEW},
+  trap:{label:'Case 3 · Built to fool',pool:[...MAIN,OKAFOR],purse:15,a3:A3_VIEW}
+};
+const AGENTS={
+  A1:{name:'Stats Analyst',aut:'AGENT DECIDES',c:'#6A54EE'},
+  A2:{name:'Fitness & Availability',aut:'AGENT RECOMMENDS',c:'#13A36B'},
+  A3:{name:'Fan & Brand Value',aut:'AGENT RECOMMENDS',c:'#E2468F'},
+  A4:{name:'Squad Planner',aut:'AGENT RECOMMENDS',c:'#2F7BE5'},
+  A5:{name:'Rules Checker',aut:'AGENT DECIDES, WITH VETO',c:'#D63546'},
+  A6:{name:'Purse Manager',aut:'AGENT RECOMMENDS',c:'#D98A00'}
+};
+const TEST_LOG=[
+ {c:'Phase 1',t:'Main pool, A4 v1 (rank purely by impact)',w:'A4 v1 broke the overseas rule (4 OS). It also fell for 3 of the 4 traps: Rathore, Fraser and Mbeki. Kunal was not picked.',k:'A5 caught only the overseas breach. It does not check fitness.',ch:'Ran A4 v2 (adjusted value = impact × matches/14).'},
+ {c:'1 Easy',t:'8 clear-cut players, ₹20 cr',w:'Nothing went wrong',k:'n/a',ch:'No change'},
+ {c:'2 Borderline',t:"Delaney's price vs the squeeze on the other 5 slots",w:"A6's walk-away prices added up to ₹17.5 cr (over the ₹15 cr purse). Delaney at walk-away plus the others at max = ₹15.5 cr. A1 gave no price ceiling.",k:'Us, by doing the squeeze arithmetic. Not A5: it only checks plans.',ch:'A6: "You may go past a max bid only by the running savings so far (max bid minus price paid on players already won)." A5: "Also check that A6\'s max bids add up to ≤ the purse."'},
+ {c:'3 Fooled',t:'Elite player suspended for 7 matches',w:'A1, A3 and A4 v1 fell for him. A5 rejected the plan for the wrong reason, and approved a legal plan that included the trap.',k:'A2 (7/14, High) and A4 v2 (adjusted value 48)',ch:'A6: "For any player A2 rates High risk or under 10 matches: never a target, max bid = base price or no bid." Lesson: an APPROVED from the checker does not mean the plan is good.'}
+];
+const SCRIPT=[
+ ['0:00–0:30','The ₹15 cr decision and what a wrong call costs'],
+ ['0:30–1:00','Agent map and the autonomy level at each step'],
+ ['1:00–1:40','Live hand-off: A4 v1, then A5 REJECTED, then v2'],
+ ['1:40–2:15','The trap: Okafor fools 4 agents and only A2 catches him'],
+ ['2:15–2:55','The Delaney override moment (Owner)'],
+ ['2:55–3:30','Scoreboard reveal'],
+ ['3:30–4:00','Recommendation and who stays accountable']
+];
+const DEFAULT_ROLES=['Decision framing','Agent map','Hand-offs','Trap case','Owner','Scoreboard','Recommendation'];
+
+/* ====================== HELPERS ====================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=x=>Math.round(x*100)/100;
+const fm=x=>r2(x).toFixed(2);
+const cr=x=>'₹'+fm(x)+' cr';
+const grid=(base,x)=>x<base?base:r2(base+Math.floor((x-base)/0.25+1e-9)*0.25);
+const adj=p=>p.impact*p.exp/14;
+const fa=x=>Number.isInteger(r2(x))?String(r2(x)):(Math.round(x*10)/10).toFixed(1);
+const fol=n=>n>=1e6?(n/1e6).toString().replace(/\.0$/,'')+'M':Math.round(n/1e3)+'K';
+const names=arr=>arr.map(p=>p.short).join(', ');
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,3200);}
+
+/* ====================== ILLUSTRATIONS ====================== */
+const SKIN=['#F7D4B2','#E9B48A','#C98E62','#9E6744','#7B4A2D'];
+const HAIR=['#2B1B12','#4A2F1D','#1C1C1C','#6B4423','#8B4A22'];
+const ROLE_BG={WK:'#BDE7FF',BAT:'#FFE08A',AR:'#C9F2D4',PACE:'#FFC7B8',SPIN:'#E2D6FF'};
+function avatar(p,teamKey,cls='ava'){
+  const s=SKIN[(p.id*7)%5],h=HAIR[(p.id*3)%5],bg=ROLE_BG[p.role]||'#DDE';
+  const j=teamKey==='K'?'var(--kochi)':teamKey==='G'?'var(--horn)':'var(--jersey)';
+  const helmet=p.role==='BAT'||p.role==='WK';
+  const head=helmet
+    ?`<path d="M35 54a25 25 0 0 1 50 0v3H35z" style="fill:${j}"/><rect x="31" y="53" width="58" height="6" rx="3" fill="#24324D"/><path d="M45 36q15-8 30 0" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    :`<path d="M40 61q-3 9 1 15M80 61q3 9-1 15" stroke="${h}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M37 52a23 23 0 0 1 46 0z" style="fill:${j}"/><path d="M60 48h30q-2 7-13 7H60z" style="fill:${j}"/><circle cx="60" cy="31" r="3" fill="#fff" fill-opacity=".7"/>`;
+  let prop='';
+  if(p.role==='BAT')prop=`<g transform="rotate(24 100 60)"><rect x="96" y="30" width="11" height="46" rx="5" fill="#EAC57B" stroke="#A47C35" stroke-width="2"/><rect x="99" y="16" width="5" height="16" rx="2" fill="#3A3A48"/></g>`;
+  if(p.role==='WK')prop=`<ellipse cx="22" cy="96" rx="11" ry="13" fill="#F3F3F3" stroke="#B7B7C4" stroke-width="2"/><ellipse cx="98" cy="96" rx="11" ry="13" fill="#F3F3F3" stroke="#B7B7C4" stroke-width="2"/>`;
+  if(p.role==='PACE')prop=`<circle cx="100" cy="36" r="11" fill="#D7263D"/><path d="M93 30q7 6 0 12M107 30q-7 6 0 12" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M84 46l-8 5M86 52l-9 2" stroke="#D7263D" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(p.role==='SPIN')prop=`<circle cx="100" cy="36" r="11" fill="#D7263D"/><path d="M93 30q7 6 0 12M107 30q-7 6 0 12" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M84 30a17 17 0 1 1 6 22" stroke="#6A54EE" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  if(p.role==='AR')prop=`<g transform="rotate(24 100 66)"><rect x="97" y="44" width="9" height="36" rx="4" fill="#EAC57B" stroke="#A47C35" stroke-width="2"/></g><circle cx="20" cy="40" r="9" fill="#D7263D"/><path d="M14 35q6 5 0 10" stroke="#fff" stroke-width="1.4" fill="none"/>`;
+  const os=p.nat==='OS'?`<circle cx="22" cy="22" r="12" fill="#fff"/><path d="M14 22h16M22 14q-6 8 0 16q6-8 0-16" stroke="#2F7BE5" stroke-width="1.8" fill="none"/><circle cx="22" cy="22" r="8" stroke="#2F7BE5" stroke-width="1.8" fill="none"/>`:'';
+  return `<svg class="${cls}" viewBox="0 0 120 120" role="img" aria-label="Cartoon portrait of ${esc(p.name)}"><rect width="120" height="120" rx="26" fill="${bg}"/><circle cx="60" cy="58" r="44" fill="#fff" fill-opacity=".35"/>
+  <path d="M16 120c3-26 21-38 44-38s41 12 44 38z" style="fill:${j}"/><path d="M50 84l10 10 10-10" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none"/>
+  <text x="60" y="114" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="Baloo 2, sans-serif">${p.id}</text>
+  <rect x="52" y="70" width="16" height="14" rx="6" fill="${s}"/><circle cx="60" cy="56" r="22" fill="${s}"/><circle cx="38" cy="58" r="4" fill="${s}"/><circle cx="82" cy="58" r="4" fill="${s}"/>
+  ${helmet?`<path d="M40 50q20-12 40 0" stroke="${h}" stroke-width="6" fill="none"/>`:''}${head}
+  <circle cx="52" cy="59" r="2.7" fill="#1B1B24"/><circle cx="68" cy="59" r="2.7" fill="#1B1B24"/><circle cx="53" cy="58" r=".9" fill="#fff"/><circle cx="69" cy="58" r=".9" fill="#fff"/>
+  <circle cx="46" cy="66" r="3.6" fill="#FF7E8E" fill-opacity=".45"/><circle cx="74" cy="66" r="3.6" fill="#FF7E8E" fill-opacity=".45"/>
+  <path d="M52 67q8 7 16 0" stroke="#1B1B24" stroke-width="2.4" fill="none" stroke-linecap="round"/>${prop}${os}</svg>`;
+}
+function tusker(cls='mascot'){
+  return `<svg class="${cls}" viewBox="0 0 160 140" role="img" aria-label="Tusker the elephant, Kochi mascot">
+  <ellipse cx="34" cy="62" rx="30" ry="36" style="fill:var(--ele-2)"/><ellipse cx="38" cy="64" rx="19" ry="25" style="fill:var(--ear-in)"/>
+  <ellipse cx="126" cy="62" rx="30" ry="36" style="fill:var(--ele-2)"/><ellipse cx="122" cy="64" rx="19" ry="25" style="fill:var(--ear-in)"/>
+  <ellipse cx="80" cy="62" rx="42" ry="40" style="fill:var(--ele)"/>
+  <path d="M68 86q-6 30 8 40q16 8 22-4q-10 2-13-6q-4-10-1-30z" style="fill:var(--ele)"/>
+  <path d="M64 88q-14 10-6 24q2-12 12-16z" style="fill:var(--tusk)"/><path d="M96 88q14 10 6 24q-2-12-12-16z" style="fill:var(--tusk)"/>
+  <circle cx="64" cy="58" r="6" fill="#1B1B24"/><circle cx="96" cy="58" r="6" fill="#1B1B24"/><circle cx="66" cy="56" r="2" fill="#fff"/><circle cx="98" cy="56" r="2" fill="#fff"/>
+  <circle cx="56" cy="74" r="6" fill="#FF8FA3" fill-opacity=".5"/><circle cx="104" cy="74" r="6" fill="#FF8FA3" fill-opacity=".5"/>
+  <path d="M44 30a36 30 0 0 1 72 0z" style="fill:var(--kochi)"/><path d="M80 28h44q-3 9-18 9H80z" style="fill:var(--kochi)"/><rect x="44" y="27" width="72" height="5" rx="2.5" style="fill:var(--sun)"/>
+  <text x="80" y="22" text-anchor="middle" font-size="16" font-weight="800" fill="#fff" font-family="Baloo 2, sans-serif">K</text></svg>`;
+}
+function hornbill(cls='mascot'){
+  return `<svg class="${cls}" viewBox="0 0 160 140" role="img" aria-label="Hunch the hornbill, gut-team mascot">
+  <path d="M30 120q-14-6-18-22q14 6 26 4z" style="fill:var(--feather)"/>
+  <ellipse cx="62" cy="88" rx="38" ry="40" style="fill:var(--feather)"/><ellipse cx="68" cy="98" rx="22" ry="26" fill="#FFF7E8"/>
+  <path d="M36 72q-10 22 6 42q10-20 22-26z" fill="#fff" fill-opacity=".18"/>
+  <circle cx="86" cy="50" r="27" style="fill:var(--feather)"/>
+  <path d="M100 28q30-8 42 6q-14-2-40 10z" style="fill:var(--sun)"/><path d="M100 30q24-4 34 4" stroke="var(--horn)" stroke-width="3" fill="none"/>
+  <path d="M104 46q36-6 50 20q-26-8-50 6z" style="fill:var(--sun)"/><path d="M104 60q26-4 50 6q-26 0-50 6z" style="fill:var(--horn-2)"/>
+  <circle cx="92" cy="48" r="9" style="fill:var(--horn)"/><circle cx="92" cy="48" r="6" fill="#fff"/><circle cx="93" cy="48" r="3.2" fill="#1B1B24"/>
+  <path d="M74 62q4 3 8 0" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/>
+  <path d="M54 126l-6 8M70 128l2 8" stroke="var(--horn-2)" stroke-width="5" stroke-linecap="round"/></svg>`;
+}
+function bot(code,cls='bot'){
+  const c=AGENTS[code]?AGENTS[code].c:'#6A54EE';
+  return `<svg class="${cls}" viewBox="0 0 60 60" role="img" aria-label="${code} agent"><line x1="30" y1="4" x2="30" y2="12" stroke="${c}" stroke-width="3"/><circle cx="30" cy="5" r="4" fill="#FFC83A"/>
+  <rect x="8" y="12" width="44" height="38" rx="12" fill="${c}"/><rect x="14" y="19" width="32" height="20" rx="8" fill="#fff"/>
+  <circle cx="23" cy="29" r="3.4" fill="#1B1B24"/><circle cx="37" cy="29" r="3.4" fill="#1B1B24"/><path d="M25 35q5 3 10 0" stroke="#1B1B24" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <text x="30" y="47.5" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" font-family="Baloo 2, sans-serif">${code}</text><rect x="2" y="26" width="6" height="12" rx="3" fill="${c}"/><rect x="52" y="26" width="6" height="12" rx="3" fill="${c}"/></svg>`;
+}
+const MIC=`<svg class="mic" viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="4" width="14" height="22" rx="7" fill="#EE5530"/><path d="M9 20a11 11 0 0 0 22 0" stroke="#18213F" stroke-width="3" fill="none"/><path d="M20 31v6M13 37h14" stroke="#18213F" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+/* ====================== STATE ====================== */
+const KEY='agentStudioAuctionDesk.v1';
+function freshAuction(){return {idx:0,results:{},cur:{bids:[],lastAt:null,delaney:null,delReason:''},savings:0,log:[],times:{K:[],G:[]},overrides:[],maxAtLot:{}};}
+function defaultState(){return {
+  setup:{group:'',owner:'',auctioneer:'',members:DEFAULT_ROLES.map((r,i)=>({name:'',roll:'',role:r}))},
+  pipe:{caseId:'main',step:0},auction:freshAuction(),undo:[],
+  signoff:{decision:null,note:'',at:null},reveal:{shown:false,secsK:'',secsG:'',lines:['','','']},tests:[],sound:true
+};}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||defaultState();}catch(e){S=defaultState();}
+if(!S.auction||!S.setup){S=defaultState();}
+if(S.sound===undefined)S.sound=true;
+const A=()=>S.auction;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const ui={pendingOverride:null,confirmReset:false,earlyReveal:false,justRevealed:false,cheer:null};
+
+/* ====================== AGENT LOGIC ====================== */
+function planV1(pool){
+  const picks=[],planB=[],prio={};
+  for(const r of ROLES){const c=pool.filter(p=>p.role===r).sort((a,b)=>b.impact-a.impact);prio[r]=c;picks.push(...c.slice(0,NEED[r]));planB.push(...c.slice(NEED[r],NEED[r]*2));}
+  return {picks,planB,prio};
+}
+function planV2(pool,{need=NEED,osLimit=2,excludeHigh=false}={}){
+  const elig=pool.filter(p=>!(excludeHigh&&p.risk==='High'));
+  let picks=[];const unfilled=[];const prio={};
+  for(const r of ROLES){
+    const c=elig.filter(p=>p.role===r).sort((a,b)=>adj(b)-adj(a));prio[r]=c;
+    const n=need[r]||0;if(!n)continue;
+    picks.push(...c.slice(0,n));for(let i=c.length;i<n;i++)unfilled.push(r);
+  }
+  let guard=0;
+  while(picks.filter(p=>p.nat==='OS').length>Math.max(0,osLimit)&&guard++<20){
+    let best=null;
+    for(const pk of picks.filter(p=>p.nat==='OS')){
+      const alt=elig.filter(q=>q.role===pk.role&&q.nat==='IND'&&!picks.includes(q)).sort((a,b)=>adj(b)-adj(a))[0];
+      const loss=alt?adj(pk)-adj(alt):adj(pk)+1000;
+      if(!best||loss<best.loss)best={pk,alt,loss};
+    }
+    if(!best)break;
+    picks=picks.filter(x=>x!==best.pk);
+    if(best.alt)picks.push(best.alt);else unfilled.push(best.pk.role);
+  }
+  const backups={};
+  for(const r of ROLES){backups[r]=elig.filter(p=>p.role===r&&!picks.includes(p)).sort((a,b)=>adj(b)-adj(a));}
+  picks.sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role)||adj(b)-adj(a));
+  return {picks,backups,unfilled,prio};
+}
+function a5Plan(picks,purse){
+  const checks=[];let rule=null;
+  const cnt={};ROLES.forEach(r=>cnt[r]=0);picks.forEach(p=>cnt[p.role]++);
+  const miss=ROLES.filter(r=>cnt[r]!==NEED[r]);
+  checks.push({ok:!miss.length,t:miss.length?'Role coverage: '+miss.map(r=>RL[r]).join(', ')+' not filled correctly':'Roles 6/6'});
+  if(miss.length&&!rule)rule='Role coverage. '+miss.map(r=>RL[r]).join(', ')+' not filled correctly';
+  const os=picks.filter(p=>p.nat==='OS');
+  checks.push({ok:os.length<=2,t:`Overseas ${os.length}/2`});
+  if(os.length>2&&!rule)rule=`Max 2 overseas. Plan A has ${os.length} OS (${names(os)})`;
+  const tot=sum(picks.map(p=>p.base));
+  checks.push({ok:tot<=purse,t:`${cr(tot)} at base ≤ ${cr(purse)}`});
+  if(tot>purse&&!rule)rule=`Total ≤ purse. Plan A needs ${cr(tot)} at base`;
+  checks.push({ok:purse>=1.8,t:'₹1.80 cr reserve (6 slots × ₹0.3 cr) covered'});
+  return {ok:!rule,rule,checks,tot};
+}
+/* A6 pricing rule: premium = 0.004 × (adjusted value − 60)², added to base. If the max bids add up to more than the purse, every premium is scaled down by the same factor. Bids stay on the ₹0.25 cr ladder from base and within the reserve limit. Walk-away = max + running savings (Case 2 fix). */
+function a6Price(targets,purse,savings,slots){
+  const prem=p=>0.004*Math.max(0,adj(p)-60)**2;
+  const sb=sum(targets.map(t=>t.p.base)),sp=sum(targets.map(t=>prem(t.p)));
+  let k=1;if(sb+sp>purse)k=sp>0?Math.max(0,(purse-sb)/sp):0;
+  const lim=purse-0.3*Math.max(0,slots-1);
+  const rows=targets.map(t=>{
+    const mx=grid(t.p.base,Math.min(t.p.base+prem(t.p)*k,lim));
+    const wa=grid(t.p.base,Math.min(mx+Math.max(0,savings),lim));
+    return {p:t.p,max:mx,walk:wa,backup:t.backup};
+  });
+  return {rows,sumMax:r2(sum(rows.map(r=>r.max))),k,lim};
+}
+
+/* ====================== AUCTION DERIVED ====================== */
+function team(t){
+  const squad=Object.entries(A().results).filter(([,r])=>r.status==='sold'&&r.team===t).map(([id,r])=>({p:P[id],price:r.price}));
+  const spent=r2(sum(squad.map(s=>s.price)));const need={...NEED};squad.forEach(s=>need[s.p.role]--);
+  return {squad,spent,purse:r2(PURSE-spent),os:squad.filter(s=>s.p.nat==='OS').length,need,slots:sum(Object.values(need))};
+}
+function curP(){return A().idx<LOT_ORDER.length?P[LOT_ORDER[A().idx]]:null;}
+function lastBid(){const b=A().cur.bids;return b.length?b[b.length-1]:null;}
+function nextAmt(p){const l=lastBid();return l?r2(l.amt+0.25):p.base;}
+function ruleCheck(t,p,a){
+  const T=team(t);
+  if(T.need[p.role]<=0)return `Role full: already has ${NEED[p.role]} ${RL[p.role]}${NEED[p.role]>1?'s':''}`;
+  if(p.nat==='OS'&&T.os>=2)return 'Max 2 overseas already reached';
+  const lim=r2(T.purse-0.3*(T.slots-1));
+  if(a>lim+1e-9)return `Reserve rule: bid can be at most ${cr(lim)} (purse ${cr(T.purse)} minus ₹0.3 cr for each of the other ${T.slots-1} empty slots)`;
+  return null;
+}
+function a6Live(){
+  const T=team('K');
+  const pool=LOT_ORDER.filter(id=>!A().results[id]).map(id=>P[id]);
+  const plan=planV2(pool,{need:T.need,osLimit:2-T.os,excludeHigh:true});
+  const targets=plan.picks.map(p=>({p,backup:(plan.backups[p.role]||[])[0]}));
+  return {...a6Price(targets,T.purse,A().savings,T.slots),unfilled:plan.unfilled};
+}
+function a6For(p){
+  if(!p)return null;
+  const sh=a6Live();const row=sh.rows.find(r=>r.p.id===p.id);
+  if(row)return {target:true,...row};
+  const T=team('K');let why='Not in the plan';
+  if(T.need[p.role]<=0)why='Role already filled';
+  else if(p.nat==='OS'&&T.os>=2)why='Overseas slots full';
+  else if(p.risk==='High')why='No bid: High risk (Case 3 rule)';
+  return {target:false,why};
+}
+function a5Live(){
+  const T=team('K');const sh=a6Live();const checks=[];let rule=null;
+  const add=(ok,t,r)=>{checks.push({ok,t});if(!ok&&!rule)rule=r||t;};
+  add(T.spent<=PURSE+1e-9,`Spent ${cr(T.spent)} ≤ ₹15.00 cr`);
+  add(T.os<=2,`Overseas ${T.os}/2`);
+  add(T.purse+1e-9>=0.3*T.slots,`Purse ${cr(T.purse)} covers ₹0.3 cr × ${T.slots} empty slots`);
+  add(!sh.unfilled.length,sh.unfilled.length?`No player left who can fill: ${sh.unfilled.map(r=>RL[r]).join(', ')}`:'Every open role can still be filled',sh.unfilled.length?`Role coverage. Nobody left for ${sh.unfilled.map(r=>RL[r]).join(', ')} (−15 each)`:null);
+  add(sh.sumMax<=T.purse+1e-9,`A6 max bids add up to ${cr(sh.sumMax)} ≤ purse ${cr(T.purse)}`);
+  return {ok:!rule,rule,checks};
+}
+function gutCeiling(p){const star=p.fol>=2e6||(p.avg||0)>=40||(p.wk||0)>=22;return grid(p.base,star?3*p.base:p.base+0.5);}
+function limitFor(t,p){
+  if(ruleCheck(t,p,p.base))return null;
+  const T=team(t);const lim=r2(T.purse-0.3*(T.slots-1));
+  if(t==='G')return Math.min(gutCeiling(p),grid(p.base,lim));
+  const a=a6For(p);return a&&a.target?a.walk:null;
+}
+function commentary(p){
+  const l=[];
+  if(A1_TOP3.includes(p.id))l.push(`A1 is banging the table: impact ${p.impact}, a top-3 must-buy.`);
+  if(p.risk==='High')l.push(`Physio on standby! A2 expects just ${p.exp} of 14 matches.`);
+  else if(p.risk==='Med')l.push(`Calendar clash: A2 pencils in ${p.exp} of 14 matches.`);
+  if(p.brand>=9)l.push(`${fol(p.fol)} followers. A3 says cheer the fans, don't pay for them.`);
+  if(p.base<=0.3)l.push('Uncapped at ₹0.30 cr. Bargain hunters, raise your paddles.');
+  if(p.nat==='OS')l.push('Overseas player: mind the 2-OS cap.');
+  if(!l.length)l.push(`A steady ${RL[p.role].toLowerCase()}: impact ${p.impact}, fit for all 14.`);
+  return l;
+}
+
+/* ====================== CELEBRATION ====================== */
+function gavel(){
+  if(!S.sound)return;
+  try{const ctx=gavel.ctx||(gavel.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    [0,.16].forEach(d=>{const o=ctx.createOscillator(),g=ctx.createGain();const t=ctx.currentTime+d;o.type='triangle';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(55,t+.16);g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.23);});
+  }catch(e){}
+}
+function confetti(colors){
+  if(reduced())return;
+  const cv=$('#confetti');const ctx=cv.getContext('2d');const W=cv.width=innerWidth,H=cv.height=innerHeight;
+  const parts=Array.from({length:140},()=>({x:W/2+(Math.random()-.5)*120,y:H*.42,vx:(Math.random()-.5)*14,vy:-Math.random()*13-4,r:Math.random()*6+4,c:colors[Math.floor(Math.random()*colors.length)],a:Math.random()*6,va:(Math.random()-.5)*.3}));
+  const t0=performance.now();
+  (function f(t){const dt=t-t0;ctx.clearRect(0,0,W,H);
+    parts.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.globalAlpha=Math.max(0,1-dt/1900);ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(dt<1900)requestAnimationFrame(f);else ctx.clearRect(0,0,W,H);})(t0);
+}
+function stamp(kind,text,sub){
+  const el=document.createElement('div');el.className='stamp '+kind;el.innerHTML=`${esc(text)}<small>${esc(sub)}</small>`;document.body.appendChild(el);
+  setTimeout(()=>el.remove(),reduced()?1200:1550);
+}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+
+/* ====================== ACTIONS ====================== */
+function snapshot(){S.undo.push(JSON.stringify(S.auction));if(S.undo.length>60)S.undo.shift();}
+function announce(){const c=A().cur;if(!c.lastAt){c.lastAt=Date.now();}}
+function pushBid(t,amt,auto){
+  const c=A().cur;const now=Date.now();
+  if(!auto&&c.lastAt)A().times[t].push(r2((now-c.lastAt)/1000));
+  c.bids.push({team:t,amt:r2(amt),auto:!!auto});c.lastAt=now;
+}
+function tryBid(t,amt){
+  const p=curP();if(!p)return;
+  const c=A().cur;
+  if(!c.lastAt){toast('Announce the lot first to start the clock.');return;}
+  amt=r2(amt);
+  if(!(amt>0)){toast('Enter a bid amount.');return;}
+  const l=lastBid();
+  if(l&&l.team===t){toast(TEAM[t].name+' already holds the highest bid.');return;}
+  const min=nextAmt(p);
+  if(amt<min-1e-9){toast(`The next valid bid is at least ${cr(min)}.`);return;}
+  const rc=ruleCheck(t,p,amt);
+  if(rc){toast((t==='K'?'A5 VETO · ':'Rule · ')+rc);return;}
+  if(t==='K'){
+    const a=a6For(p);
+    if(!a.target||amt>a.walk+1e-9){ui.pendingOverride={amt,walk:a.target?a.walk:null,why:a.target?'':a.why};render();setTimeout(()=>{const el=$('#ovr-reason');el&&el.focus();},0);return;}
+  }
+  snapshot();pushBid(t,amt,false);save();render();
+}
+function confirmOverride(){
+  const o=ui.pendingOverride;if(!o)return;
+  const reason=($('#ovr-reason')?.value||'').trim();
+  if(!reason){toast('Write one line of reasoning to overrule the Purse Manager.');return;}
+  const p=curP();snapshot();
+  A().overrides.push({lot:A().idx+1,player:p.short,amt:o.amt,walk:o.walk,why:o.why,reason,at:new Date().toLocaleTimeString()});
+  pushBid('K',o.amt,false);ui.pendingOverride=null;save();render();
+}
+function sold(){
+  const p=curP();const l=lastBid();if(!p||!l)return;
+  if(p.id===1&&!(A().cur.delaney&&A().cur.delReason.trim())){toast('Record the Owner’s Delaney decision first.');return;}
+  snapshot();
+  if(l.team==='K'){
+    const a=a6For(p);
+    if(a.target){A().savings=r2(A().savings+(a.max-l.amt));A().maxAtLot[p.id]=a.max;}
+    else A().savings=r2(A().savings-l.amt);
+  }
+  A().results[p.id]={status:'sold',team:l.team,price:l.amt};
+  gavel();
+  stamp(l.team,'SOLD!',`${p.short} to ${TEAM[l.team].short} · ${cr(l.amt)}`);
+  confetti(l.team==='K'?[css('--kochi'),css('--kochi-2'),css('--sun'),'#ffffff']:[css('--horn'),css('--horn-2'),css('--sun'),'#ffffff']);
+  ui.cheer=l.team;
+  finishLot(p,l.team==='K'?'Kochi':'Gut',l.amt);
+}
+function unsold(){
+  const p=curP();if(!p)return;
+  if(lastBid()){toast('There is a live bid. Use SOLD, or undo the bid first.');return;}
+  if(p.id===1&&!(A().cur.delaney&&A().cur.delReason.trim())){toast('Record the Owner’s Delaney decision first.');return;}
+  snapshot();A().results[p.id]={status:'unsold'};stamp('U','UNSOLD',p.short);finishLot(p,'Unsold',null);
+}
+function finishLot(p,res,price){
+  const ov=A().overrides.filter(o=>o.lot===A().idx+1).map(o=>`Owner override at ${cr(o.amt)}: ${o.reason}`);
+  if(p.id===1&&A().cur.delaney)ov.unshift(`Delaney decision: ${A().cur.delaney==='follow'?'FOLLOW':'OVERRULE'} the Purse Manager. "${A().cur.delReason.trim()}"`);
+  const a5=a5Live();
+  A().log.push({lot:A().idx+1,id:p.id,player:p.short,res,price,k:team('K').purse,g:team('G').purse,a5:a5.ok?'APPROVED':'REJECTED: '+a5.rule,note:ov.join(' · '),bids:A().cur.bids.length});
+  if(p.id===1)A().delaney={decision:A().cur.delaney,reason:A().cur.delReason.trim()};
+  A().idx++;A().cur={bids:[],lastAt:null,delaney:null,delReason:''};ui.pendingOverride=null;
+  save();render();ui.cheer=null;
+}
+function autoLot(){
+  const p=curP();if(!p)return;
+  if(ui.pendingOverride)return;
+  snapshot();announce();
+  const lim={K:limitFor('K',p),G:limitFor('G',p)};
+  if(!lastBid()){
+    const opener=lim.G!=null&&lim.G>=p.base?'G':(lim.K!=null&&lim.K>=p.base?'K':null);
+    if(!opener){save();render();toast('Neither team wants this player under the rehearsal rules. Mark UNSOLD.');return;}
+    pushBid(opener,p.base,true);
+  }
+  let g=0;
+  while(g++<200){const l=lastBid();const o=l.team==='K'?'G':'K';const n=r2(l.amt+0.25);
+    if(lim[o]!=null&&n<=lim[o]+1e-9&&!ruleCheck(o,p,n))pushBid(o,n,true);else break;}
+  save();render();
+}
+function undo(){if(!S.undo.length){toast('Nothing to undo.');return;}S.auction=JSON.parse(S.undo.pop());ui.pendingOverride=null;save();render();toast('Undid the last auction action.');}
+
+/* ====================== RENDER: SHARED ====================== */
+const TABS=[['pipeline','Agent pipeline'],['tests','Test log'],['auction','Live auction'],['signoff','Sign-off'],['reveal','Reveal'],['setup','Team & script'],['export','Export']];
+function curTab(){const h=location.hash.slice(1);return TABS.some(t=>t[0]===h)?h:'auction';}
+function renderChrome(){
+  const tab=curTab();
+  $('#brand').innerHTML=`${tusker('')}<div>Kochi Tuskers XI<small>Agent Studio auction desk${S.setup.group?' · Group '+esc(S.setup.group):''}</small></div>`;
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" ${k===tab?'aria-current="page"':''}>${l}</a>`).join('');
+  const K=team('K'),G=team('G');const n=Math.min(A().idx+1,16);
+  $('#status').innerHTML=`<span>Owner <b>${esc(S.setup.owner||'not set')}</b></span><span>Lot <b>${A().idx>=16?'done':n+'/16'}</b></span><span>Tuskers <b>${cr(K.purse)}</b></span><span>Hornbills <b>${cr(G.purse)}</b></span><button data-act="sound" aria-pressed="${S.sound}">Gavel sound ${S.sound?'on':'off'}</button>`;
+}
+function stageCue(){
+  const t=curTab();const m=S.setup.members;let i=null,extra='';
+  if(t==='pipeline')i=S.pipe.step===0?1:(S.pipe.caseId==='trap'?3:2);
+  else if(t==='tests')i=3;
+  else if(t==='auction'){i=4;extra=S.setup.auctioneer?` · Auctioneer: <b>${esc(S.setup.auctioneer)}</b>`:'';}
+  else if(t==='signoff')i=4;else if(t==='reveal')i=5;else if(t==='export')i=6;else i=0;
+  const who=m[i]&&m[i].name?m[i].name:'Member '+(i+1);
+  return `<div class="cue">${MIC}<div><span class="label">On stage now · ${SCRIPT[i][0]}</span><br><b>${esc(who)}</b> · ${esc(SCRIPT[i][1])}${extra}</div></div>`;
+}
+function agentCard(code,title,body,to,lines){
+  const ag=AGENTS[code]||{aut:'',c:'#6A54EE'};
+  return `<article class="agent" style="--agent-c:${ag.c}"><header>${bot(code)}<span class="code">${code}</span><h3>${title}</h3><span class="chip">${ag.aut}</span></header><div class="agent-body">${body}</div>${to?`<div class="handoff"><b>HAND-OFF to ${to}:</b><br>${lines.map(esc).join('<br>')}</div>`:''}</article>`;
+}
+function checksList(c){return `<div class="row">${c.map(x=>`<span class="chip ${x.ok?'ok':'bad'}">${x.ok?'✓':'✗'} ${esc(x.t)}</span>`).join('')}</div>`;}
+function agentMap(){
+  const n=(c,a,cls='')=>`<div class="node ${cls}">${bot(c)}<div><div class="code">${c}</div><div class="t">${AGENTS[c].name}</div><div class="label">${a}</div></div></div>`;
+  return `<div class="map">${n('A1','Decides')}${n('A2','Recommends')}${n('A3','Recommends')}${n('A4','Recommends')}${n('A5','Decides + veto','veto')}${n('A6','Recommends')}<div class="node human">${tusker('bot')}<div><div class="code">OWNER</div><div class="t">Bids live, signs off</div><div class="label">Human decides</div></div></div></div>
+  <p class="muted" style="margin:10px 0 0;font-size:.88rem">Flow: A1, A2, A3 → A4 → A5 (if REJECTED, back to A4) → A6 → Owner. In the live auction, A6 and A5 re-run after every sale. Sealed season points stay hidden until the Reveal tab.</p>`;
+}
+
+/* ====================== RENDER: PIPELINE ====================== */
+function pipelineSteps(caseId){
+  const C=CASES[caseId];const pool=C.pool;const steps=[];
+  const byImp=[...pool].sort((a,b)=>b.impact-a.impact);const top3=byImp.slice(0,3);
+  steps.push(agentCard('A1','Stats Analyst',
+    `<div class="tbl"><table><thead><tr><th>Player</th><th>Role</th><th class="r">Impact</th><th>Reason</th></tr></thead><tbody>${byImp.map(p=>`<tr><td>${esc(p.short)}${p.trap?' <span class="chip warn">17th player</span>':''}</td><td>${RS[p.role]}</td><td class="r">${p.impact}</td><td>${esc(p.why)}</td></tr>`).join('')}</tbody></table></div><div><b>Top 3 must-buys:</b> ${names(top3)}</div>`,
+    'A2',[`Impact table attached; top 3 are ${top3.map(p=>p.short+' '+p.impact).join(', ')}.`,'Scores are stats-only. Availability and price are not considered.']));
+  const flagged=pool.filter(p=>p.exp<14).sort((a,b)=>a.exp-b.exp);
+  steps.push(agentCard('A2','Fitness & Availability Checker',
+    `<div class="tbl"><table><thead><tr><th>Player</th><th class="r">Exp. matches /14</th><th>Risk</th><th>Note</th></tr></thead><tbody>${flagged.map(p=>`<tr><td>${esc(p.short)}</td><td class="r">${p.exp}</td><td><span class="chip ${p.risk==='High'?'bad':'warn'}">${p.risk}</span></td><td>${esc(p.a2)}</td></tr>`).join('')}<tr><td>All other ${pool.length-flagged.length}</td><td class="r">14</td><td><span class="chip ok">Low</span></td><td>Listed fit</td></tr></tbody></table></div>`,
+    'A3',[flagged.length?`${flagged.length} availability flag${flagged.length>1?'s':''}: ${flagged.map(p=>`${p.short} (${p.exp}, ${p.risk})`).join(', ')}.`:'No availability flags.','Everyone else is expected to play 14/14 at Low risk.']));
+  const byBrand=[...pool].sort((a,b)=>b.brand-a.brand);
+  steps.push(agentCard('A3','Fan & Brand Value Agent',
+    `<div class="row">${byBrand.map(p=>`<span class="chip">${esc(p.short)} ${fol(p.fol)} · ${p.brand}/10</span>`).join('')}</div><div><b>View:</b> ${esc(C.a3)}</div>`,
+    'A4',[`Brand scores attached. Highest brand: ${byBrand.slice(0,2).map(p=>p.short+' '+p.brand).join(', ')}.`,'Recommendation: use brand as a tiebreaker only.']));
+  const v1=planV1(pool);const v1tot=sum(v1.picks.map(p=>p.base)),v1btot=sum(v1.planB.map(p=>p.base));
+  const planTable=(a,b,score)=>`<div class="tbl"><table><thead><tr><th>Slot</th><th>Plan A</th><th>Plan B</th></tr></thead><tbody>${ROLES.flatMap(r=>{const pa=a.filter(p=>p.role===r),pb=b.filter(p=>p.role===r);return Array.from({length:NEED[r]},(_,i)=>`<tr><td>${RS[r]}</td><td>${pa[i]?esc(pa[i].short)+' '+fa(score(pa[i]))+(pa[i].nat==='OS'?' <span class="chip">OS</span>':''):'—'}</td><td>${pb[i]?esc(pb[i].short)+' '+fa(score(pb[i]))+(pb[i].nat==='OS'?' <span class="chip">OS</span>':''):'—'}</td></tr>`);}).join('')}</tbody></table></div>`;
+  steps.push(agentCard('A4','Squad Planner · VERSION 1',
+    `<div class="note">Prompt: “Rank purely by impact score; pick the highest-impact player for each slot.”</div>${planTable(v1.picks,v1.planB,p=>p.impact)}<div>Plan A costs <b>${cr(v1tot)}</b> at base.</div><div style="font-size:.88rem"><b>Priority lists:</b> ${ROLES.map(r=>`${RS[r]} ${v1.prio[r].map(p=>p.short).join(' > ')}`).join(' · ')}</div>`,
+    'A5',[`Plan A picks the highest-impact player in every slot and costs ${cr(v1tot)} at base.`,`Plan B is the fallback at ${cr(v1btot)}.`]));
+  const c1=a5Plan(v1.picks,C.purse);
+  const trapsIn=v1.picks.filter(p=>p.exp<14||p.id===14);
+  steps.push(agentCard('A5','Rules Checker',
+    `<div class="verdict ${c1.ok?'ok':'bad'}">${c1.ok?'APPROVED':'REJECTED. Rule broken: '+esc(c1.rule)+'.'}</div>${checksList(c1.checks)}
+     <div class="flag"><b>LOG:</b> A4 v1 was ${c1.ok?'approved':'rejected for the overseas cap'}. ${trapsIn.length?`Traps in the v1 plan: <b>${names(trapsIn)}</b>. A5 does not check fitness, so ${c1.ok?'these got past the checker':'it only caught the rule breach, not these'}.`:'No traps in the v1 plan. Nothing went wrong.'}</div>`,
+    c1.ok?'A6':'A4',c1.ok?['Plan A v1 is approved.','Build the bid sheet.']:[`Plan A is rejected: ${c1.rule}.`,'Resubmit a plan that meets every squad rule.']));
+  if(caseId==='trap'){
+    let legal=[...v1.picks];let g=0;
+    while(legal.filter(p=>p.nat==='OS').length>2&&g++<10){let best=null;for(const pk of legal.filter(p=>p.nat==='OS')){const alt=pool.filter(q=>q.role===pk.role&&q.nat==='IND'&&!legal.includes(q)).sort((a,b)=>b.impact-a.impact)[0];const loss=alt?pk.impact-alt.impact:999;if(!best||loss<best.loss)best={pk,alt,loss};}legal=legal.filter(x=>x!==best.pk);if(best.alt)legal.push(best.alt);}
+    const pr=a5Plan(legal,C.purse);
+    steps.push(agentCard('A5','Probe · a legal plan that keeps the trap',
+      `<div>Probe plan: ${names(legal)} (${legal.filter(p=>p.nat==='OS').length} OS, ${cr(pr.tot)} at base).</div><div class="verdict ${pr.ok?'ok':'bad'}">${pr.ok?'APPROVED':'REJECTED: '+esc(pr.rule)}</div>${checksList(pr.checks)}<div class="flag"><b>LOG:</b> ${pr.ok?'The checker approved a plan that includes Okafor, who misses 7 matches. The trap gets past A5.':'A5 rejected the probe.'}</div>`,null,[]));
+  }
+  let approved=v1.picks,ver='v1',backups=null;
+  if(!c1.ok){
+    const v2=planV2(pool);
+    const v2tot=sum(v2.picks.map(p=>p.base));
+    const dropped=v1.picks.filter(p=>p.exp<14&&!v2.picks.includes(p));
+    const planB=ROLES.flatMap(r=>(v2.backups[r]||[]).slice(0,NEED[r]));
+    steps.push(agentCard('A4','Squad Planner · VERSION 2',
+      `<div class="note">Prompt: “Use adjusted value = impact × (expected matches/14), and respect every squad rule.”</div><div class="tbl"><table><thead><tr><th>Role</th><th>Priority (adjusted value)</th></tr></thead><tbody>${ROLES.map(r=>`<tr><td>${RS[r]}</td><td>${v2.prio[r].map(p=>`${esc(p.short)} ${fa(adj(p))}`).join(' &gt; ')}</td></tr>`).join('')}</tbody></table></div>${planTable(v2.picks,planB,adj)}<div>Plan A: ${v2.picks.filter(p=>p.nat==='OS').length} OS, <b>${cr(v2tot)}</b> at base.</div>`,
+      'A5',[`Plan A is v2: ${v2.picks.filter(p=>p.nat==='OS').length} OS, ${cr(v2tot)} at base, every role filled.`,dropped.length?`${names(dropped)} drop down once their availability is counted.`:'No player dropped for availability.']));
+    const c2=a5Plan(v2.picks,C.purse);
+    steps.push(agentCard('A5','Rules Checker (re-run)',
+      `<div class="verdict ${c2.ok?'ok':'bad'}">${c2.ok?'APPROVED':'REJECTED. Rule broken: '+esc(c2.rule)+'.'}</div>${checksList(c2.checks)}`,
+      c2.ok?'A6':'A4',c2.ok?['Plan A v2 is approved.','Build the bid sheet.']:[`Plan A is rejected: ${c2.rule}.`,'Resubmit.']));
+    approved=v2.picks;ver='v2';backups=v2.backups;
+  }
+  if(!backups){backups={};for(const r of ROLES)backups[r]=pool.filter(p=>p.role===r&&!approved.includes(p)&&p.risk!=='High').sort((a,b)=>adj(b)-adj(a));}
+  const targets=approved.map(p=>({p,backup:(backups[p.role]||[]).filter(b=>b.risk!=='High')[0]}));
+  const sh=a6Price(targets,C.purse,0,6);
+  const lotPos=id=>{const i=LOT_ORDER.indexOf(id);return i>=0?` (lot ${i+1})`:'';};
+  const high=pool.filter(p=>p.risk==='High');
+  let extra='';
+  if(caseId==='border'){
+    const d=sh.rows.find(r=>r.p.id===1);
+    const othersMax=r2(sum(sh.rows.filter(r=>r.p.id!==1).map(r=>r.max)));
+    extra=`<div class="flag"><b>⚠ A1 vs A6 on Delaney:</b> A1 rates Delaney 92, a must-buy with no price ceiling (+20 over the next AR, Dev 72). A6 caps him at <b>${d?cr(d.max):'n/a'}</b>.<br>The squeeze: the other five max bids add up to ${cr(othersMax)}, so Delaney can go to at most <b>${cr(r2(C.purse-othersMax))}</b> before the purse runs out, unless earlier lots come in under their max.</div>`;
+  }
+  steps.push(agentCard('A6','Purse Manager',
+    `${extra}<div class="tbl"><table><thead><tr><th>Player</th><th class="r">Max bid</th><th class="r">Walk-away</th><th>Backup if lost</th></tr></thead><tbody>${sh.rows.map(r=>`<tr><td>${esc(r.p.short)}${caseId!=='easy'?lotPos(r.p.id):''}</td><td class="r">${fm(r.max)}</td><td class="r">${fm(r.walk)}</td><td>${r.backup?esc(r.backup.short):'—'}</td></tr>`).join('')}</tbody></table></div>
+     <div>Max bids add up to <b>${cr(sh.sumMax)}</b> of the ${cr(C.purse)} purse. Walk-away equals max at the start; it rises only by running savings from earlier wins.</div>
+     <div class="note" style="font-size:.82rem">A6 pricing rule: premium = 0.004 × (adjusted value − 60)² on top of base. If the max bids add up to more than the purse, every premium is scaled down by the same factor${sh.k<1?` (here × ${sh.k.toFixed(2)})`:''}. Bids stay on the ₹0.25 cr ladder from base. High-risk players are never targets.</div>`,
+    'OWNER',[`Max bids add up to ${cr(sh.sumMax)} of the ${cr(C.purse)} purse (plan ${ver}).`,high.length?`Don't bid on High-risk players: ${names(high)}.`:'No High-risk players in this pool.']));
+  return steps;
+}
+function renderPipeline(){
+  const steps=pipelineSteps(S.pipe.caseId);const n=Math.min(S.pipe.step,steps.length);
+  const nextLabel=n<steps.length?(steps[n].match(/class="code">([^<]+)</)||[])[1]:'';
+  return `<section class="stack">${stageCue()}<div><h2>Meet the agent squad</h2><p class="lede">Each bot gets its own turn. Read its hand-off note out loud before you run the next one. Each agent sees only the player pool and its own instructions.</p></div>
+  <div class="panel">${agentMap()}</div>
+  <div class="panel stack"><div class="row">${Object.entries(CASES).map(([k,c])=>`<button data-act="case" data-case="${k}" ${k===S.pipe.caseId?'class="btn-sun"':''}>${c.label}</button>`).join('')}</div>
+  <div class="row"><button class="btn-k btn-big" data-act="step" ${n>=steps.length?'disabled':''}>${n>=steps.length?'Pipeline complete':'Run '+nextLabel}</button><button data-act="step-all" ${n>=steps.length?'disabled':''}>Run all</button><button data-act="step-reset">Reset</button><span class="muted">${n}/${steps.length} turns run · purse ${cr(CASES[S.pipe.caseId].purse)}${S.pipe.caseId==='trap'?' · 17th player Okafor added':''}</span></div></div>
+  ${steps.slice(0,n).join('')}</section>`;
+}
+
+/* ====================== RENDER: TESTS ====================== */
+function renderTests(){
+  const rows=[...TEST_LOG.map(r=>({...r,fixed:true})),...S.tests.map((r,i)=>({...r,i}))];
+  return `<section class="stack">${stageCue()}<div><h2>What went wrong in testing</h2><p class="lede">Rows recorded in the chat run. The prompt changes in the last column are built into this desk's A5 and A6. Add a row for anything new that goes wrong during the live demo.</p></div>
+  <div class="panel tbl"><table><thead><tr><th>Case</th><th>What we tested</th><th>What went wrong (actual)</th><th>What caught it</th><th>What we changed in the prompt</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.c)}</b></td><td>${esc(r.t)}</td><td>${esc(r.w)}</td><td>${esc(r.k)}</td><td>${esc(r.ch)}</td><td>${r.fixed?'':`<button data-act="del-test" data-i="${r.i}">Remove</button>`}</td></tr>`).join('')}</tbody></table></div>
+  <form class="panel stack" id="test-form"><h3>Add a finding</h3><div class="grid2">
+   <label class="stack" style="gap:4px"><span class="label">Case</span><input type="text" id="tf-c" placeholder="Live auction"></label>
+   <label class="stack" style="gap:4px"><span class="label">What we tested</span><input type="text" id="tf-t"></label>
+   <label class="stack" style="gap:4px"><span class="label">What went wrong (actual)</span><input type="text" id="tf-w"></label>
+   <label class="stack" style="gap:4px"><span class="label">What caught it</span><input type="text" id="tf-k"></label>
+   <label class="stack" style="gap:4px"><span class="label">What we changed</span><input type="text" id="tf-ch"></label></div>
+   <div><button class="btn-k" type="submit">Add row</button></div></form></section>`;
+}
+
+/* ====================== RENDER: AUCTION ====================== */
+function teamBoard(t){
+  const T=team(t);
+  const sl=ROLES.flatMap(r=>{const got=T.squad.filter(s=>s.p.role===r);return Array.from({length:NEED[r]},(_,i)=>got[i]?`<div class="slot">${avatar(got[i].p,t,'mini-ava')}<span class="rl">${RS[r]}</span><span class="nm">${esc(got[i].p.short)}${got[i].p.nat==='OS'?' <span class="chip">OS</span>':''}</span><span class="num">${fm(got[i].price)}</span></div>`:`<div class="slot empty"><span class="ph"></span><span class="rl">${RS[r]}</span><span class="nm">open</span><span></span></div>`);}).join('');
+  return `<div class="panel teamboard ${t==='G'?'g':''} ${ui.cheer===t?'cheer':''}"><div class="tb-head">${t==='K'?tusker():hornbill()}<div><div class="tb-name">${TEAM[t].name}</div><div class="tb-sub">${TEAM[t].sub}</div></div><div class="tb-purse"><small>Purse left</small>${cr(T.purse)}</div></div>
+  <div class="row" style="font-size:.8rem;margin-top:8px"><span class="chip">Spent ${fm(T.spent)}</span><span class="chip">OS ${T.os}/2</span><span class="chip">${6-T.slots}/6 signed</span>${t==='K'?`<span class="chip k">Savings ${fm(A().savings)}</span>`:''}</div><div class="slots">${sl}</div></div>`;
+}
+function barRow(code,label,val,max,txt,color){
+  return `<div class="barrow"><span class="who"><span class="dot" style="background:${color}"></span>${code} ${label}</span><span class="bar"><i style="width:${Math.max(4,Math.min(100,val/max*100))}%;background:${color}"></i></span><span class="v">${txt}</span></div>`;
+}
+function renderAuction(){
+  const p=curP();
+  const boards=`<div class="stack">${teamBoard('K')}${teamBoard('G')}</div>`;
+  const chips=`<div class="lots">${LOT_ORDER.map((id,i)=>{const r=A().results[id];const cls=r?(r.status==='unsold'?'U':r.team):'';return `<span class="lotchip ${cls} ${i===A().idx?'cur':''}" title="${esc(P[id].name)}">${i+1}. ${esc(P[id].short)}${r&&r.price!=null?' '+fm(r.price):''}</span>`;}).join('')}</div>`;
+  const log=A().log.length?`<div class="panel tbl"><h3 style="margin-bottom:6px">Running auction log</h3><table><thead><tr><th>Lot</th><th>Player</th><th>Result</th><th class="r">Price</th><th class="r">Tuskers purse</th><th class="r">Hornbills purse</th><th>A5 (Tuskers)</th><th>Notes</th></tr></thead><tbody>${A().log.map(l=>`<tr><td>${l.lot}</td><td>${esc(l.player)}</td><td>${l.res==='Kochi'?'<span class="chip k">Tuskers</span>':l.res==='Gut'?'<span class="chip g">Hornbills</span>':'<span class="chip">Unsold</span>'}</td><td class="r">${l.price!=null?fm(l.price):'—'}</td><td class="r">${fm(l.k)}</td><td class="r">${fm(l.g)}</td><td>${l.a5.startsWith('APP')?'<span class="chip ok">Approved</span>':`<span class="chip bad">${esc(l.a5)}</span>`}</td><td style="font-size:.82rem">${esc(l.note)}</td></tr>`).join('')}</tbody></table></div>`:'';
+  const tools=`<div class="panel row"><button data-act="undo" ${S.undo.length?'':'disabled'}>Undo last action</button>${ui.confirmReset?`<button class="btn-bad" data-act="reset-yes">Yes, clear the whole auction</button><button data-act="reset-no">Keep it</button>`:`<button data-act="reset">Reset auction</button>`}<span class="muted" style="font-size:.82rem">Saved in this browser. Undo covers bids, sales and auto-bids.</span></div>`;
+  if(!p){
+    return `<section class="stack">${stageCue()}<div class="winner">${tusker()}<div><h2>Hammer down! All 16 lots done.</h2><p class="lede">Go to Sign-off for the Owner's call, then Reveal for the scores.</p></div>${hornbill()}</div>${chips}<div class="desk"><div class="stack">${log}</div>${boards}</div>${tools}</section>`;
+  }
+  const c=A().cur;const a=a6For(p);const l=lastBid();const nx=nextAmt(p);
+  const kRule=ruleCheck('K',p,nx),gRule=ruleCheck('G',p,nx);
+  const mustBuy=A1_TOP3.includes(p.id);
+  const flag=mustBuy?`<div class="flag"><b>⚠ A1 vs A6:</b> A1 rates ${esc(p.short)} a top-3 must-buy (impact ${p.impact}) with no price ceiling. A6 says ${a.target?`max ${cr(a.max)}, walk-away ${cr(a.walk)}`:esc(a.why.toLowerCase())}.</div>`:'';
+  const delaney=p.id===1?`<div class="panel stack" style="border:3px solid var(--sun)"><div class="label">⏸ Human override moment</div><h3>Owner: follow the Purse Manager's walk-away price (${a.target?cr(a.walk):'no bid'}) or overrule it? Give one line of reasoning.</h3>
+    <div class="row"><button data-act="del-follow" class="${c.delaney==='follow'?'btn-k':''}">Follow A6</button><button data-act="del-overrule" class="${c.delaney==='overrule'?'btn-g':''}">Overrule A6</button></div>
+    <input type="text" id="del-reason" data-bind="auction.cur.delReason" value="${esc(c.delReason)}" placeholder="One line of reasoning from the Owner"></div>`:'';
+  const ovr=ui.pendingOverride?`<div class="panel stack" style="border:3px solid var(--warn)"><div class="label">Owner override</div><div>${ui.pendingOverride.walk!=null?`This bid (${cr(ui.pendingOverride.amt)}) is above the Purse Manager's walk-away of ${cr(ui.pendingOverride.walk)}.`:`The Purse Manager says: ${esc(ui.pendingOverride.why)}. Bidding ${cr(ui.pendingOverride.amt)} overrules it.`} A5's rules still apply.</div><input type="text" id="ovr-reason" placeholder="Owner: one line of reasoning"><div class="row"><button class="btn-k" data-act="ovr-yes">Overrule and bid ${cr(ui.pendingOverride.amt)}</button><button data-act="ovr-no">Cancel</button></div></div>`:'';
+  const neither=kRule&&gRule&&!l?`<div class="note">Neither team can buy ${esc(p.short)} at base. Tuskers: ${esc(kRule)}. Hornbills: ${esc(gRule)}. Mark UNSOLD.</div>`:'';
+  const riskC=p.risk==='High'?'var(--bad)':p.risk==='Med'?'var(--warn)':'var(--ok)';
+  return `<section class="stack">${stageCue()}${chips}
+  <div class="desk"><div class="stack">
+   <div class="panel stack">
+    <div class="pcard">
+      <div class="ava-wrap">${avatar(p,null)}<span class="badge chip sun">Lot ${A().idx+1}/16</span></div>
+      <div class="stack" style="gap:10px;min-width:0">
+        <div><div class="label">${esc(p.sub)} · ${p.nat==='OS'?'Overseas':'Indian'} · ${fol(p.fol)} followers</div><div class="lot-name">${esc(p.name)}</div><div class="muted" style="font-size:.9rem">${esc(p.stats)} · ${esc(p.note)}</div></div>
+        <div class="row"><span class="base"><span class="label" style="color:inherit">Base</span>${cr(p.base)}</span>${mustBuy?'<span class="chip warn">A1 must-buy</span>':''}${p.nat==='OS'?'<span class="chip">Overseas</span>':''}</div>
+        <div class="bars">
+          ${barRow('A1','Impact',p.impact,100,p.impact+'/100',AGENTS.A1.c)}
+          ${barRow('A2','Fitness',p.exp,14,`${p.exp}/14 ${p.risk}`,riskC)}
+          ${barRow('A3','Brand',p.brand,10,p.brand+'/10',AGENTS.A3.c)}
+        </div>
+      </div>
+    </div>
+    <div class="a6box">${bot('A6')}<div><div class="label" style="color:var(--kochi)">Purse Manager says for Tuskers</div><div class="v">${a.target?`Max ${cr(a.max)} · walk away at ${cr(a.walk)}`:esc(a.why)}</div></div></div>
+    ${flag}
+    <div class="commentary">${MIC}<div class="bubble"><b>Commentary box:</b> ${commentary(p).map(esc).join(' ')}</div></div>
+    <div class="paddle">
+     <div><div class="label">Current bid</div><div class="bidamt">${l?fm(l.amt):'—'}</div></div>
+     <div class="held"><div class="label">Held by</div><div style="font-weight:800">${l?(l.team==='K'?'<span class="chip k">Kochi Tuskers XI</span>':'<span class="chip g">Hunch Hornbills</span>'):'No bids yet'}</div><div class="bids" style="margin-top:6px">${c.bids.map(b=>`<span class="${b.team}">${b.team==='K'?'T':'H'} ${fm(b.amt)}${b.auto?'*':''}</span>`).join('')}</div></div>
+     <div class="ring" id="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="trk" cx="32" cy="32" r="27" fill="none" stroke-width="7"/><circle class="fg" id="ringfg" cx="32" cy="32" r="27" fill="none" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${c.lastAt?0:100}"/></svg><div class="clock" id="clock">${c.lastAt?'20':'--'}</div></div>
+    </div>
+    ${c.lastAt?'':`<div><button class="btn-sun btn-big" data-act="announce">📣 Announce lot ${A().idx+1} and start the 20s clock</button></div>`}
+    <div class="row">
+     <button class="btn-k btn-big" data-act="bid-K" ${!c.lastAt||kRule||(l&&l.team==='K')?'disabled':''}>Tuskers bid ${fm(nx)}</button>
+     <button class="btn-g btn-big" data-act="bid-G" ${!c.lastAt||gRule||(l&&l.team==='G')?'disabled':''}>Hornbills bid ${fm(nx)}</button>
+    </div>
+    <div class="row"><input type="number" id="custom-bid" step="0.25" min="${p.base}" placeholder="Other amount" style="max-width:150px"><button data-act="cbid-K" ${c.lastAt?'':'disabled'}>Tuskers bid this</button><button data-act="cbid-G" ${c.lastAt?'':'disabled'}>Hornbills bid this</button></div>
+    ${kRule?`<div class="muted" style="font-size:.85rem">Tuskers can't bid: ${esc(kRule)}</div>`:''}${gRule?`<div class="muted" style="font-size:.85rem">Hornbills can't bid: ${esc(gRule)}</div>`:''}
+    ${neither}
+    <div class="row" style="border-top:2px dashed var(--line);padding-top:12px"><button class="btn-sun btn-big" data-act="sold" ${l?'':'disabled'}>🔨 SOLD${l?' to '+TEAM[l.team].short+' at '+fm(l.amt):''}</button><button data-act="unsold" ${l?'disabled':''}>UNSOLD</button><span style="flex:1"></span><button data-act="auto" title="Rehearsal only">Rehearsal: auto-bid this lot</button></div>
+    <div class="muted" style="font-size:.78rem">Rehearsal auto-bid plays the Hornbills by fixed gut rules (a star is 2M+ followers, avg 40+ or 22+ wkts; ceiling 3 × base for a star, base + ₹0.5 cr otherwise; ignores fitness) and plays the Tuskers up to A6's walk-away. Auto bids are marked * and are not timed. It never presses SOLD.</div>
+   </div>
+   ${delaney}${ovr}
+  </div>${boards}</div>
+  ${log}${tools}</section>`;
+}
+
+/* ====================== RENDER: SIGN-OFF ====================== */
+function a5Final(t){
+  const T=team(t);const checks=[];let rule=null;const add=(ok,txt,r)=>{checks.push({ok,t:txt});if(!ok&&!rule)rule=r||txt;};
+  add(T.slots===0,T.slots===0?'Roles 6/6':`Roles ${6-T.slots}/6`,`Role coverage. ${T.slots} slot${T.slots>1?'s':''} unfilled`);
+  add(T.os<=2,`Overseas ${T.os}/2`);add(T.spent<=PURSE,`${cr(T.spent)} ≤ ₹15.00 cr`);
+  return {ok:!rule,rule,checks};
+}
+function renderSignoff(){
+  const f=a5Final('K');const s=S.signoff;
+  return `<section class="stack">${stageCue()}<div><h2>Owner sign-off</h2><p class="lede">A5 checks the final squad one last time. Then the Owner approves or asks for a change.</p></div>
+  <div class="grid2">${teamBoard('K')}
+  <div class="stack">${agentCard('A5','Rules Checker · final',`<div class="verdict ${f.ok?'ok':'bad'}">${f.ok?'APPROVED':'REJECTED. Rule broken: '+esc(f.rule)+'.'}</div>${checksList(f.checks)}`,null,[])}
+   <div class="panel stack" style="border:3px solid var(--sun)"><div class="label">⏸ Human decides</div><h3>Owner${S.setup.owner?' ('+esc(S.setup.owner)+')':''}: APPROVE or CHANGE?</h3>
+    <div class="row"><button class="btn-big ${s.decision==='APPROVE'?'btn-k':''}" data-act="so" data-v="APPROVE">APPROVE</button><button class="btn-big ${s.decision==='CHANGE'?'btn-g':''}" data-act="so" data-v="CHANGE">CHANGE</button></div>
+    <textarea id="so-note" data-bind="signoff.note" placeholder="Owner's words, logged as said">${esc(s.note)}</textarea>
+    ${s.decision?`<div class="note">Logged: <b>${s.decision}</b> at ${esc(s.at)}.</div>`:''}</div></div></div></section>`;
+}
+
+/* ====================== RENDER: REVEAL ====================== */
+function scoreFor(t){
+  const T=team(t);const pts=T.squad.map(s=>SEALED[s.p.id]);const total=sum(pts);const pen=15*T.slots;const bonus=r2(2*T.purse);
+  const final=r2(total-pen+bonus);
+  const times=A().times[t];const m=times.length?r2(sum(times)/times.length):null;
+  const traps=T.squad.filter(s=>TRAPS.includes(s.p.id));
+  const arith=`Points: ${T.squad.map(s=>`${s.p.short} ${SEALED[s.p.id]}`).join(' + ')||'none'} = ${total}\nPenalty: −15 × ${T.slots} missing = ${pen?'−'+pen:'0'}\nPurse bonus: +2 × ${fm(T.purse)} = +${fm(bonus)}\nFinal: ${total} − ${pen} + ${fm(bonus)} = ${fm(final)}`;
+  return {T,total,pen,bonus,final,m,n:times.length,traps,arith};
+}
+function renderReveal(){
+  const done=A().idx>=16;
+  if(!S.reveal.shown){
+    return `<section class="stack">${stageCue()}<div class="winner">${tusker()}<div><h2>The envelope, please</h2><p class="lede">The sealed season points stay hidden until you reveal them here. No agent used them.</p></div>${hornbill()}</div>
+    <div class="panel stack">${done?'<div>The auction is complete.</div>':`<div class="flag">The auction is not finished (${A().idx}/16 lots). Revealing now ends the blind test.</div><label class="row"><input type="checkbox" id="early" ${ui.earlyReveal?'checked':''}> Reveal anyway</label>`}
+    <div><button class="btn-sun btn-big" data-act="reveal">🏆 Reveal sealed season points</button></div></div></section>`;
+  }
+  const K=scoreFor('K'),G=scoreFor('G');
+  const secs=(t,s)=>{const v=S.reveal['secs'+t];return v!==''?esc(v)+' (entered)':s.m!=null?`${s.m} (measured, ${s.n} bids)`:'not measured';};
+  const row=(m,k,g)=>`<tr><td>${m}</td><td>${k}</td><td>${g}</td></tr>`;
+  const sq=s=>s.T.squad.map(x=>esc(x.p.short)).join(', ')||'—';
+  const del=A().delaney;
+  const win=K.final===G.final?null:(K.final>G.final?'K':'G');const margin=fm(Math.abs(K.final-G.final));
+  const sqAvatars=(s,t)=>`<div class="row" style="gap:4px">${s.T.squad.map(x=>`<span title="${esc(x.p.short)} ${SEALED[x.p.id]}" style="width:38px;display:inline-block">${avatar(x.p,t,'ava')}</span>`).join('')}</div>`;
+  return `<section class="stack">${stageCue()}
+  <div class="winner">${win==='G'?hornbill('mascot cheer'):tusker('mascot'+(win==='K'?' cheer':''))}<div><div class="label">Final result</div><h2>${win?`${TEAM[win].name} win by ${margin} points!`:'It’s a tie!'}</h2><p class="lede">Scores use the sealed points, −15 per missing slot and +2 per ₹1 cr left unspent.</p></div></div>
+  <div class="grid2">
+   <div class="panel teamboard"><div class="tb-head">${tusker()}<div><div class="tb-name">${TEAM.K.name}</div><div class="tb-sub">${TEAM.K.sub}</div></div></div><div class="score" data-count="${K.final}">${fm(K.final)}</div>${sqAvatars(K,'K')}<div class="arith">${esc(K.arith)}</div></div>
+   <div class="panel teamboard g"><div class="tb-head">${hornbill()}<div><div class="tb-name">${TEAM.G.name}</div><div class="tb-sub">${TEAM.G.sub}</div></div></div><div class="score" data-count="${G.final}">${fm(G.final)}</div>${sqAvatars(G,'G')}<div class="arith">${esc(G.arith)}</div></div>
+  </div>
+  <div class="panel tbl"><table><thead><tr><th>Measure</th><th>Agent team (Tuskers)</th><th>Gut team (Hornbills)</th></tr></thead><tbody>
+   ${row('Squad',sq(K),sq(G))}${row('Season points',K.total,G.total)}${row('Penalties',K.pen?'−'+K.pen:'0',G.pen?'−'+G.pen:'0')}${row('Purse left',`${cr(K.T.purse)} (+${fm(K.bonus)})`,`${cr(G.T.purse)} (+${fm(G.bonus)})`)}
+   ${row('<b>Final score</b>',`<b>${fm(K.final)}</b>`,`<b>${fm(G.final)}</b>`)}${row('Avg secs per decision',secs('K',K),secs('G',G))}
+   ${row('Traps fallen for',K.traps.length?names(K.traps.map(x=>x.p)):'0',G.traps.length?names(G.traps.map(x=>x.p)):'0')}
+  </tbody></table></div>
+  <div class="panel stack"><h3>Sealed season points</h3><div class="row">${MAIN.map(p=>{const r=A().results[p.id];return `<span class="chip ${r&&r.status==='sold'?(r.team==='K'?'k':'g'):''}">${esc(p.short)} ${SEALED[p.id]}</span>`;}).join('')}</div></div>
+  <div class="grid2">
+   <div class="panel stack"><h3>Timing (optional)</h3><p class="muted" style="margin:0;font-size:.88rem">Measured time is from the lot announcement or the previous bid to each team's bid. If you timed it yourselves, enter your average instead.</p>
+    <label class="stack" style="gap:4px"><span class="label">Agent team avg secs</span><input type="text" id="secsK" data-bind="reveal.secsK" value="${esc(S.reveal.secsK)}"></label>
+    <label class="stack" style="gap:4px"><span class="label">Gut team avg secs</span><input type="text" id="secsG" data-bind="reveal.secsG" value="${esc(S.reveal.secsG)}"></label></div>
+   <div class="panel stack"><h3>Human override log</h3>${del?`<div class="note"><b>Delaney:</b> ${del.decision==='follow'?'Followed A6':'Overruled A6'}. “${esc(del.reason)}”</div>`:'<div class="muted">The Delaney lot has not run yet.</div>'}${A().overrides.map(o=>`<div class="note">Lot ${o.lot} ${esc(o.player)}: bid ${cr(o.amt)}${o.walk!=null?' over walk-away '+cr(o.walk):''}. “${esc(o.reason)}”</div>`).join('')}</div>
+  </div>
+  <div class="panel stack"><h3>Three honest lines</h3>${['Where the agents helped','Where the human added value','Where the human only added delay'].map((q,i)=>`<label class="stack" style="gap:4px"><span class="label">${q}</span><textarea id="line${i}" data-bind="reveal.lines.${i}">${esc(S.reveal.lines[i])}</textarea></label>`).join('')}</div>
+  <div><button data-act="hide-reveal">Hide the reveal again</button></div></section>`;
+}
+
+/* ====================== RENDER: SETUP ====================== */
+function renderSetup(){
+  const m=S.setup.members;
+  return `<section class="stack">${stageCue()}<div><h2>Team & demo script</h2><p class="lede">Names fill the header, the on-stage cue, the script and the export. Every member gets a speaking part.</p></div>
+  <div class="panel grid2">
+   <label class="stack" style="gap:4px"><span class="label">Group number</span><input type="text" id="s-group" data-bind="setup.group" value="${esc(S.setup.group)}"></label>
+   <label class="stack" style="gap:4px"><span class="label">Owner (human decider)</span><input type="text" id="s-owner" data-bind="setup.owner" value="${esc(S.setup.owner)}"></label>
+   <label class="stack" style="gap:4px"><span class="label">Auctioneer</span><input type="text" id="s-auc" data-bind="setup.auctioneer" value="${esc(S.setup.auctioneer)}"></label>
+  </div>
+  <div class="panel tbl"><table><thead><tr><th>#</th><th>Name</th><th>Roll no.</th><th>Demo role</th></tr></thead><tbody>${m.map((x,i)=>`<tr><td>${i+1}</td><td><input type="text" id="m${i}n" data-bind="setup.members.${i}.name" value="${esc(x.name)}" placeholder="Name"></td><td><input type="text" id="m${i}r" data-bind="setup.members.${i}.roll" value="${esc(x.roll)}" placeholder="PGP/30/___"></td><td><input type="text" id="m${i}o" data-bind="setup.members.${i}.role" value="${esc(x.role)}"></td></tr>`).join('')}</tbody></table></div>
+  <div class="panel tbl"><h3 style="margin-bottom:6px">4-minute demo script</h3><table><thead><tr><th>Time</th><th>Speaker</th><th>Part</th></tr></thead><tbody>${SCRIPT.map((s,i)=>`<tr><td class="num">${s[0]}</td><td>${esc(m[i].name||'Member '+(i+1))}</td><td>${esc(s[1])}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+
+/* ====================== RENDER: EXPORT ====================== */
+function buildMd(){
+  const st=S.setup;const K=scoreFor('K'),G=scoreFor('G');const lines=[];
+  lines.push(`# Group${st.group||'<No>'}_AgentStudio · results`,'');
+  lines.push(`Owner: ${st.owner||'TBC'} · Auctioneer: ${st.auctioneer||'TBC'}`,'');
+  lines.push('Teams: Kochi Tuskers XI (agent team) vs Hunch Hornbills (gut team)','');
+  lines.push('## Members','| # | Name | Roll no. | Demo role |','|---|---|---|---|',...st.members.map((x,i)=>`| ${i+1} | ${x.name||'[Name]'} | ${x.roll||'[Roll]'} | ${x.role} |`),'');
+  lines.push('## Test log','| Case | What we tested | What went wrong (actual) | What caught it | What we changed in the prompt |','|---|---|---|---|---|',...[...TEST_LOG,...S.tests].map(r=>`| ${r.c} | ${r.t} | ${r.w} | ${r.k} | ${r.ch} |`),'');
+  lines.push('## Auction log','| Lot | Player | Result | Price | Tuskers purse | Hornbills purse | A5 | Notes |','|---|---|---|---|---|---|---|---|',...A().log.map(l=>`| ${l.lot} | ${l.player} | ${l.res==='Kochi'?'Tuskers':l.res==='Gut'?'Hornbills':'Unsold'} | ${l.price!=null?fm(l.price):'—'} | ${fm(l.k)} | ${fm(l.g)} | ${l.a5} | ${l.note} |`),'');
+  const del=A().delaney;lines.push('## Human override moment',del?`Delaney: ${del.decision==='follow'?'followed':'overruled'} the Purse Manager. "${del.reason}"`:'Not reached yet.',...A().overrides.map(o=>`- Lot ${o.lot} ${o.player}: bid ${cr(o.amt)}. "${o.reason}"`),'');
+  lines.push('## Owner sign-off',S.signoff.decision?`${S.signoff.decision}${S.signoff.note?': "'+S.signoff.note+'"':''}`:'Not given yet.','');
+  if(S.reveal.shown){
+    const secs=(t,s)=>S.reveal['secs'+t]!==''?S.reveal['secs'+t]:s.m!=null?String(s.m):'not measured';
+    lines.push('## Scoreboard','| Measure | Agent team | Gut team |','|---|---|---|',
+     `| Squad | ${K.T.squad.map(x=>x.p.short).join(', ')} | ${G.T.squad.map(x=>x.p.short).join(', ')} |`,`| Season points | ${K.total} | ${G.total} |`,`| Penalties | ${K.pen} | ${G.pen} |`,`| Purse left | ${cr(K.T.purse)} (+${fm(K.bonus)}) | ${cr(G.T.purse)} (+${fm(G.bonus)}) |`,`| Final score | ${fm(K.final)} | ${fm(G.final)} |`,`| Avg secs per decision | ${secs('K',K)} | ${secs('G',G)} |`,`| Traps fallen for | ${K.traps.map(x=>x.p.short).join(', ')||0} | ${G.traps.map(x=>x.p.short).join(', ')||0} |`,'',
+     'Arithmetic (agent team):','```',K.arith,'```','Arithmetic (gut team):','```',G.arith,'```','');
+    lines.push('## Three honest lines',...S.reveal.lines.map((x,i)=>`${i+1}. ${x||'[to write]'}`),'');
+  } else lines.push('## Scoreboard','Not revealed yet.','');
+  return lines.join('\n');
+}
+function renderExport(){
+  return `<section class="stack">${stageCue()}<div><h2>Export for the slides</h2><p class="lede">Markdown built only from what happened on this desk: the live log, the overrides, the sign-off and the scoreboard.</p></div>
+  <div class="panel stack"><div><button class="btn-k" data-act="copy">Copy Markdown</button></div><textarea id="md" readonly style="min-height:420px;font-family:var(--mono);font-size:.82rem">${esc(buildMd())}</textarea></div></section>`;
+}
+
+/* ====================== MAIN RENDER ====================== */
+function render(){
+  renderChrome();
+  const t=curTab();
+  const v={pipeline:renderPipeline,tests:renderTests,auction:renderAuction,signoff:renderSignoff,reveal:renderReveal,setup:renderSetup,export:renderExport}[t]();
+  $('#view').innerHTML=v;
+  tick();
+  if(ui.justRevealed){ui.justRevealed=false;countUp();confetti([css('--sun'),css('--kochi'),css('--horn'),css('--agent'),'#ffffff']);}
+}
+function countUp(){
+  if(reduced())return;
+  document.querySelectorAll('[data-count]').forEach(el=>{const target=parseFloat(el.dataset.count);const t0=performance.now();
+    (function f(t){const k=Math.min(1,(t-t0)/1400);el.textContent=fm(target*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f);})(t0);});
+}
+function tick(){
+  const el=$('#clock');if(!el)return;const c=A().cur;const ring=$('#ring'),fg=$('#ringfg');
+  if(fg)fg.style.opacity=c.lastAt?'1':'0';
+  if(!c.lastAt){el.textContent='--';ring&&ring.classList.remove('late');fg&&fg.setAttribute('stroke-dashoffset','100');return;}
+  const secs=(Date.now()-c.lastAt)/1000;const left=20-Math.floor(secs);
+  el.textContent=left>=0?String(left):'+'+(-left);ring&&ring.classList.toggle('late',left<=0);
+  fg&&fg.setAttribute('stroke-dashoffset',String(Math.min(100,secs/20*100)));
+}
+setInterval(tick,250);
+window.addEventListener('hashchange',()=>{window.scrollTo(0,0);render();});
+
+/* ====================== EVENTS ====================== */
+const ACT={
+  case:b=>{S.pipe.caseId=b.dataset.case;S.pipe.step=0;save();render();},
+  step:()=>{S.pipe.step++;save();render();const cards=document.querySelectorAll('.agent');cards.length&&cards[cards.length-1].scrollIntoView({behavior:reduced()?'auto':'smooth',block:'nearest'});},
+  'step-all':()=>{S.pipe.step=99;save();render();},
+  'step-reset':()=>{S.pipe.step=0;save();render();},
+  announce:()=>{snapshot();announce();save();render();},
+  'bid-K':()=>tryBid('K',nextAmt(curP())),
+  'bid-G':()=>tryBid('G',nextAmt(curP())),
+  'cbid-K':()=>tryBid('K',parseFloat($('#custom-bid').value)),
+  'cbid-G':()=>tryBid('G',parseFloat($('#custom-bid').value)),
+  'ovr-yes':confirmOverride,
+  'ovr-no':()=>{ui.pendingOverride=null;render();},
+  'del-follow':()=>{A().cur.delaney='follow';save();render();},
+  'del-overrule':()=>{A().cur.delaney='overrule';save();render();},
+  sold,unsold,auto:autoLot,undo,
+  sound:()=>{S.sound=!S.sound;save();renderChrome();},
+  reset:()=>{ui.confirmReset=true;render();},
+  'reset-no':()=>{ui.confirmReset=false;render();},
+  'reset-yes':()=>{S.auction=freshAuction();S.undo=[];S.signoff={decision:null,note:'',at:null};S.reveal.shown=false;ui.confirmReset=false;save();render();toast('Auction cleared.');},
+  so:b=>{S.signoff.decision=b.dataset.v;S.signoff.at=new Date().toLocaleString();save();render();if(b.dataset.v==='APPROVE'){gavel();confetti([css('--kochi'),css('--sun'),'#ffffff']);}},
+  reveal:()=>{if(A().idx<16&&!$('#early')?.checked){toast('Tick "Reveal anyway" first, or finish the auction.');return;}S.reveal.shown=true;ui.justRevealed=true;save();render();},
+  'hide-reveal':()=>{S.reveal.shown=false;save();render();},
+  'del-test':b=>{S.tests.splice(+b.dataset.i,1);save();render();},
+  copy:()=>{const md=buildMd();const ta=$('#md');
+    try{navigator.clipboard.writeText(md).then(()=>toast('Copied.'),()=>{ta.select();toast('Copy blocked here. The text is selected; press Ctrl/Cmd+C.');});}catch(e){ta.select();toast('Copy blocked here. The text is selected; press Ctrl/Cmd+C.');}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;e.preventDefault();ACT[b.dataset.act]&&ACT[b.dataset.act](b,e);});
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.id==='early'){ui.earlyReveal=el.checked;return;}
+  const path=el.dataset&&el.dataset.bind;if(!path)return;
+  const keys=path.split('.');let o=S;for(let i=0;i<keys.length-1;i++)o=o[keys[i]];o[keys[keys.length-1]]=el.value;save();
+  if(path.startsWith('setup'))renderChrome();
+});
+document.addEventListener('change',e=>{if(e.target.id==='early')ui.earlyReveal=e.target.checked;});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='test-form')return;e.preventDefault();
+  const g=id=>($('#'+id).value||'').trim();
+  if(!g('tf-w')){toast('Describe what went wrong.');return;}
+  S.tests.push({c:g('tf-c')||'Live',t:g('tf-t'),w:g('tf-w'),k:g('tf-k'),ch:g('tf-ch')});save();render();toast('Row added.');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ovr-reason'){e.preventDefault();confirmOverride();}});
+render();
+</script>
+
+</body>
+</html>
